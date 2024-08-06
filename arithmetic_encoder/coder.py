@@ -1,21 +1,28 @@
+from typing import Dict, List, Tuple, Union
+from tqdm import tqdm
+
+
 class Coder:
-    def __init__(self, state_bits=32):
+    def __init__(self, probability_model, state_bits=16):
+        self.prob_model = probability_model
         self.state_bits = state_bits  # The number of bits we use to represent low and high
         self.max_range = 1 << state_bits  # The maximum range during coding which is 2^state_bits -> for 8 state_bits 1000000
-        self.state_mask = self.max_range - 1  # this is the maximum value that can be stored in self.state bits -> for 8 state bits: 01111111
+        self.top_bit = self.max_range >> 1
 
+        self.state_mask = self.max_range - 1  # this is the maximum value that can be stored in self.state bits -> for 8 state bits: 01111111
+        self.encoded_result = []
         self.low = 0  # 0000...0000
         self.high = self.state_mask  # the interval is half-opened [low, high)
         # => the maximum value we can store in high is 0111...111 which is 1 if we imagine infinite trailing 1s
 
         self.underflow_counter = 0
-        self.top_bit = self.max_range >> 1
 
     def process_symbol(self, symbol, total_frequency, symbol_frequency_low, symbol_frequency_high):
-
         new_range = (self.high + 1) - self.low
-        self.low = self.low + (new_range * symbol_frequency_low) // total_frequency
-        self.high = self.low + (new_range * symbol_frequency_high) // total_frequency - 1
+
+        low = self.low
+        self.low = low + symbol_frequency_low * new_range // total_frequency
+        self.high = low + symbol_frequency_high * new_range // total_frequency - 1
 
         # we are checking if MSB of low and high are the same
         # if they are the same, they form a common prefix which will never change
@@ -23,11 +30,17 @@ class Coder:
         # shifting the common prefix out is important to maintain precision (we need available state bits)
         while ((self.low ^ self.high) & self.max_range >> 1) == 0:
             low_msb = self.low >> (self.state_bits - 1)  # get the MSB bit
-            yield low_msb
-            self.output_underflow_bits(low_msb)
-            self.low = (self.low << 1) & self.state_mask  # new low gets shifted 0 to the end
-            # new high gets shifted 1 to the end to keep it the maximum possible below the true high (high + 1)
-            self.high = ((self.high << 1) | 1) & self.state_mask
+            self.encoded_result.append(low_msb)  # push the MSB bit into output
+            # push underflow_counter copies of the opposite bit
+            for _ in range(self.underflow_counter):
+                self.encoded_result.append(low_msb ^ 1)
+            self.underflow_counter = 0
+            # self.low = ((self.low << 1) & self.state_mask)  # new low gets shifted 0 to the end
+            # # new high gets shifted 1 to the end to keep it the maximum possible below the true high (high + 1)
+            # self.high = ((self.high << 1) & self.state_mask)
+            # self.high = self.high | 1
+            self.low = ((self.low << 1) & self.state_mask)
+            self.high = ((self.high << 1) & self.state_mask) | 1
 
         # we are checking if the msb of low is 0 and msb of high is 1 and
         # second bit from left of low is 1 and second bit of high is 0 -> arithmetic underflow
@@ -47,21 +60,110 @@ class Coder:
             self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
             self.underflow_counter += 1
 
-    def output_underflow_bits(self, bit):
-        for _ in range(self.underflow_counter):
-            yield bit ^ 1
-        self.underflow_counter = 0
+    # def output_underflow_bits(self, bit):
+    #     for _ in range(self.underflow_counter):
+    #         yield bit ^ 1
+    #     self.underflow_counter = 0
+    #
+    # def flush(self):
+    #     yield (self.low >> (self.state_bits - 1)) & 1
+    #     self.underflow_counter += 1
+    #     return self.output_underflow_bits((self.low >> (self.state_bits - 2)) & 1)
 
-
-    def encode(self, input_data, symbol_freq_table):
-        total_freq = symbol_freq_table.get_total()  # TODO: implement the symbol_freq_table class
-        encoded_bits = []
-        for symbol in input_data:
-            symbol_freq_low, symbol_freq_high = symbol_freq_table.get_symbol_freq(symbol)
-            encoded = self.process_symbol(symbol, total_freq, symbol_freq_low, symbol_freq_high)
-            encoded_bits.extend(encoded)
-
-        encoded_bits.extend(self.flush())
-        return encoded_bits
+    def encode(self, input_data, static=False):
+        total_freq = self.prob_model.get_total()
+        for symbol in tqdm(input_data, desc="Compressing..."):
+            symbol_freq_low = self.prob_model.get_low(symbol)
+            symbol_freq_high = self.prob_model.get_high(symbol)
+            self.process_symbol(symbol, total_freq, symbol_freq_low, symbol_freq_high)
+            if not static:
+                self.prob_model.update_table(symbol)
+        self.encoded_result.append(1)
+        return self.encoded_result
 
     def decode(self, symbol_freq_table):
+        ...
+
+
+class SymbolFrequencyTable:
+    def __init__(self, symbols, freq: Union[None, List[int]] = None, probs=None, scale_factor: int = 10000):
+        self.symbols = symbols
+        self.num_symbols = len(symbols)
+        self.scale_factor = scale_factor
+        # TODO: refactor
+        if probs is not None:
+            cdf = {}
+            prev = 0
+            self.prob = {symbol: prob for symbol, prob in zip(symbols, probs)}
+            self.freq = {symbol: round(scale_factor * prob) for symbol, prob in zip(symbols, probs)}
+            for sym, freq in self.freq.items():
+                cdf[sym] = (prev, prev + freq)
+                prev += freq
+            self.cdf = cdf
+        elif freq is not None:
+            self.freq = {symbol: sym_freq for symbol, sym_freq in zip(symbols, freq)}
+            self.total = sum(self.freq.values())
+            self.prob = {symbol: freq / self.total for symbol, freq in self.freq.items()}
+            cdf = {}
+            cumsum = 0
+            for symbol, freq in zip(symbols, freq):
+                cdf[symbol] = (cumsum, cumsum + freq)
+                cumsum += freq
+            assert cumsum == self.total
+            self.cdf = cdf
+        else:
+            self.freq = {symbol: 1 for symbol in self.symbols}
+            self.prob = {symbol: 1 / self.num_symbols for symbol in self.symbols}
+            self.cdf = self.update_cdf()
+        self.total = sum(self.freq.values())
+
+    def get_total(self):
+        return self.total
+
+    def get_low(self, symbol):
+        return self.cdf[symbol][0]
+
+    def get_high(self, symbol):
+        return self.cdf[symbol][1]
+
+    def update_table(self, symbol):
+        self.freq[symbol] = self.freq.get(symbol, 0) + 1
+        self.total += 1
+        self.prob = {symbol: freq / self.total for symbol, freq in self.freq.items()}
+        self.cdf = self.update_cdf()
+
+    def update_cdf(self) -> Dict[int, Tuple[int, int]]:
+        """Create an integer-scaled cummulative distribution function from a probability dist. and scaling factor
+
+        Returns
+        -------
+        Dict[int, Range]
+            A dictionary mapping the token IDs (integers) to their half-open Range of [low, high) corresponding to the scaled probability of the token
+        """
+        cdf = {}
+        prev_prob = 0
+        scaled_freq = {symbol: round(self.scale_factor * prob) for symbol, prob in self.prob.items()}
+        for token, prop in scaled_freq.items():
+            if prop == 0:
+                """
+                necessary to handle the situation where due to scaling and rounding of almost zero probabilities, we get tokens
+                with cdf where low == high. This goes against AE's invariant that zero probability symbols are not allowed in the frequency table.
+                Making sure that the scaled integer interval's width is at least one for all tokens could make the algorithm slightly less efficient
+                but this efficiency is offset by the algorithm quickly adapting to the true source distribution.
+                """
+                prop += 1
+            cdf[token] = (prev_prob, prev_prob + prop)
+            prev_prob += prop
+        print(self.prob)
+        return cdf
+
+    def get_symbol_freq(self, symbol):
+        return self.cdf[symbol]
+
+
+if __name__ == '__main__':
+    freq_table = SymbolFrequencyTable(['A', 'B', 'C'], probs=[0.5, 0.25, 0.25])
+    coder = Coder(freq_table)
+    res = coder.encode("AAAAAABBBCCC", True)
+    print(res)
+    assert res == [0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1]
