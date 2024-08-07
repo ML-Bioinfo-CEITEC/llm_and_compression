@@ -1,17 +1,22 @@
 from collections import deque
 from typing import Dict, List, Tuple, Union, Deque
 from tqdm import tqdm
-from bisect import bisect_right
 
 
 class Coder:
-    def __init__(self, probability_model: 'SymbolFrequencyTable', state_bits: int = 16):
+    def __init__(self, probability_model: "SymbolFrequencyTable", state_bits: int = 16):
         self.prob_model = probability_model
-        self.state_bits = state_bits  # The number of bits we use to represent low and high
-        self.max_range = 1 << state_bits  # The maximum range during coding which is 2^state_bits -> for 8 state_bits 1000000
+        self.state_bits = (
+            state_bits  # The number of bits we use to represent low and high
+        )
+        self.max_range = (
+            1 << state_bits
+        )  # The maximum range during coding which is 2^state_bits -> for 8 state_bits 1000000
         self.top_bit = self.max_range >> 1
 
-        self.state_mask = self.max_range - 1  # this is the maximum value that can be stored in self.state bits -> for 8 state bits: 01111111
+        self.state_mask = (
+            self.max_range - 1
+        )  # this is the maximum value that can be stored in self.state bits -> for 8 state bits: 01111111
         self.encoded_result: List[int] = []
         self.low: int = 0  # 0000...0000
         self.high: int = self.state_mask  # the interval is half-opened [low, high)
@@ -21,8 +26,13 @@ class Coder:
         self.encoded: Deque[int] = deque()
         self.code: int = 0
 
-    def process_symbol(self, total_frequency: int,
-                       symbol_frequency_low: int, symbol_frequency_high: int, is_encoding: bool = True) -> None:
+    def process_symbol(
+        self,
+        total_frequency: int,
+        symbol_frequency_low: int,
+        symbol_frequency_high: int,
+        is_encoding: bool = True,
+    ) -> None:
         """Process a single symbol encoding or decoding."""
         new_range = (self.high + 1) - self.low
 
@@ -32,7 +42,7 @@ class Coder:
 
         # see _handle_shift_state for explanation of this condition
         print(f"before_shift_low: {bin(self.low)}")
-        print(f'before_shift_high: {bin(self.high)}')
+        print(f"before_shift_high: {bin(self.high)}")
         msb_bit = self.max_range >> 1
         while ((self.low ^ self.high) & msb_bit) == 0:
             self._handle_shift_state(is_encoding)
@@ -60,7 +70,7 @@ class Coder:
             self.code = ((self.code << 1) & self.state_mask) | encoded_bit
         # new low gets shifted 0 to the end
         #  new high gets shifted 1 to the end to keep it the maximum possible below the true high (high + 1)
-        self.low = ((self.low << 1) & self.state_mask)
+        self.low = (self.low << 1) & self.state_mask
         self.high = ((self.high << 1) & self.state_mask) | 1
 
     def _handle_underflow_state(self, is_encoding: bool):
@@ -89,15 +99,17 @@ class Coder:
         if is_encoding:
             self.underflow_counter += 1
         else:
-            print(f'encoded: {self.encoded}')
+            print(f"encoded: {self.encoded}")
             encoded_bit = self.encoded.popleft() if len(self.encoded) else 0
-            print(f'encoded_bit: {encoded_bit}')
+            print(f"encoded_bit: {encoded_bit}")
             old_code = self.code
-            self.code &= (self.max_range >> 1)
+            self.code &= self.max_range >> 1
             self.code |= ((old_code << 1) & (self.state_mask >> 1)) | encoded_bit
             print(f"shift_code: {self.code}")
 
-        self.low = (self.low << 1) ^ self.top_bit  # shift left and set first bit of low to 0
+        self.low = (
+            self.low << 1
+        ) ^ self.top_bit  # shift left and set first bit of low to 0
         # flip top bit to 0, move 1 to top, flip top 1 to zero, shift in 1 from right
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
@@ -131,16 +143,16 @@ class Coder:
         total_freq = self.prob_model.get_total()
         current_range = self.high - self.low + 1
         print("=======================================")
-        print(f'low: {self.low}, high: {self.high}')
-        print(f'range: {current_range}')
-        print(f'code: {self.code}')
+        print(f"low: {self.low}, high: {self.high}")
+        print(f"range: {current_range}")
+        print(f"code: {self.code}")
         target = (((self.code - self.low) + 1) * total_freq - 1) // current_range
-        print(f'target: {target}')
+        print(f"target: {target}")
 
         #  Find the symbol with the largest low smaller than target
         next_symbol = self.prob_model.find_correct_interval(target)
 
-        print(f'next_symbol: {next_symbol}')
+        print(f"next_symbol: {next_symbol}")
         print("=======================================")
         symbol_low = self.prob_model.get_low(next_symbol)
         symbol_high = self.prob_model.get_high(next_symbol)
@@ -151,8 +163,13 @@ class Coder:
 
 
 class SymbolFrequencyTable:
-    def __init__(self, symbols: List[Union[int, str]], freq: Union[None, List[int]] = None,
-                 probs: Union[None, List[float]] = None, scale_factor: int = 4096):
+    def __init__(
+        self,
+        symbols: List[Union[int, str]],
+        freq: Union[None, List[int]] = None,
+        probs: Union[None, List[float]] = None,
+        scale_factor: int = 4096,
+    ):
         self.symbols = symbols
         self.num_symbols = len(symbols)
         self.scale_factor = scale_factor
@@ -184,7 +201,10 @@ class SymbolFrequencyTable:
     def _init_from_probs(self, probs: List[float]) -> None:
         """Initialize the table from probabilities."""
         self.prob = dict(zip(self.symbols, probs))
-        self.freq = {symbol: round(self.scale_factor * prob) for symbol, prob in self.prob.items()}
+        self.freq = {
+            symbol: round(self.scale_factor * prob)
+            for symbol, prob in self.prob.items()
+        }
         cdf = {}
         cumsum = 0
         for symbol, freq in self.freq.items():
@@ -217,7 +237,10 @@ class SymbolFrequencyTable:
         """
         cdf = {}
         prev_prob = 0
-        scaled_freq = {symbol: round(self.scale_factor * prob) for symbol, prob in self.prob.items()}
+        scaled_freq = {
+            symbol: round(self.scale_factor * prob)
+            for symbol, prob in self.prob.items()
+        }
         for token, prop in scaled_freq.items():
             if prop == 0:
                 """
@@ -253,8 +276,8 @@ class SymbolFrequencyTable:
         return self.cdf[symbol]
 
 
-if __name__ == '__main__':
-    freq_table = SymbolFrequencyTable(['A', 'B', 'C'], probs=[1/3, 1/3, 1/3])
+if __name__ == "__main__":
+    freq_table = SymbolFrequencyTable(["A", "B", "C"], probs=[1 / 3, 1 / 3, 1 / 3])
     coder = Coder(freq_table)
     input_data = "AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBAAAAAAAAAAAAAAAAAABBBBCCCC"
     res = coder.encode(input_data, True)
