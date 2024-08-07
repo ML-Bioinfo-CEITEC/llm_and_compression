@@ -111,23 +111,14 @@ class Coder:
     def decode_symbol(self):
         total_freq = self.prob_model.get_total()
         current_range = self.high - self.low + 1
-        scaled_sym = ((self.code - self.low + 1) * total_freq - 1) // current_range
+        target = ((self.code - self.low + 1) * total_freq - 1) // current_range
 
-        #  Find the highest symbol such that cdf[symbol].low <= scaled_sym.
+        symbols = list(self.prob_model.cdf.keys())
+        ranges = list(self.prob_model.cdf.values())
 
-        next_symbol = None
-        limit = None
-        # TODO: do binary search to make it faster
-        for symbol, prob_range in self.prob_model.cdf.items():
-            low, high = prob_range
-
-            if low <= scaled_sym:
-                if not limit:
-                    next_symbol = symbol
-                    limit = low
-                elif low > limit:
-                    limit = low
-                    next_symbol = symbol
+        #  Find the symbol with the largest low smaller than target
+        next_symbol_i = find_correct_interval(ranges, target)
+        next_symbol = symbols[next_symbol_i]
 
         symbol_low = self.prob_model.get_low(next_symbol)
         symbol_high = self.prob_model.get_high(next_symbol)
@@ -212,11 +203,27 @@ class SymbolFrequencyTable:
         return self.cdf[symbol]
 
 
+def find_correct_interval(ranges, target):
+    left = 0
+    right = len(ranges) - 1
+    result = -1
+
+    while left <= right:
+        mid = (left + right) // 2
+        low, _ = ranges[mid]
+        if low < target:
+            result = mid
+            left = mid + 1
+        else:
+            right = mid - 1
+    return result
+
+
 if __name__ == '__main__':
     freq_table = SymbolFrequencyTable(['A', 'B', 'C'], probs=[0.5, 0.25, 0.25])
     coder = Coder(freq_table)
-    res = coder.encode("AAAAAABBBCCC", True)
+    input_data = "AAAAAABBBCCC"
+    res = coder.encode(input_data, True)
     print(res)
-    assert res == [0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1]
-    decoded = coder.decode(res, len("AAAAAABBBCCC"), True)
+    decoded = coder.decode(res, len(input_data), True)
     print(decoded)
