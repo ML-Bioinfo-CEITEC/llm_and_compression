@@ -3,11 +3,16 @@ from collections import deque
 from typing import List, Deque
 from tqdm import tqdm
 
-from arithmetic_encoder.SymbolFrequencyTable import SymbolFrequencyTable
+from arithmetic_encoder.LanguageModelAE import LanguageModel
 
 
 class Coder:
-    def __init__(self, probability_model: "SymbolFrequencyTable", state_bits: int = 16):
+    def __init__(
+        self,
+        probability_model: "LanguageModel",
+        state_bits: int = 16,
+        reset_model_after_finish: bool = False,
+    ):
         self.prob_model = probability_model
         self.decoder_prob_model = copy.deepcopy(self.prob_model)
         self.state_bits = (
@@ -29,6 +34,7 @@ class Coder:
         self.underflow_counter: int = 0
         self.encoded: Deque[int] = deque()
         self.code: int = 0
+        self.reset_model = reset_model_after_finish
 
     def process_symbol(
         self,
@@ -122,6 +128,11 @@ class Coder:
             if not static:
                 self.prob_model.update_table(symbol)
         self.encoded_result.append(1)
+        if self.reset_model:
+            self.prob_model.reset_state()
+            self.low = 0
+            self.high = self.state_mask
+            self.underflow_counter: int = 0
         return self.encoded_result
 
     def decode(self, encoded: List[int], encoded_len: int, static: bool = False):
@@ -140,6 +151,14 @@ class Coder:
             if not static:
                 self.decoder_prob_model.update_table(symbol)
             result.append(symbol)
+
+        if self.reset_model:
+            self.decoder_prob_model.reset_state()
+            self.low = 0
+            self.high = self.state_mask
+            self.underflow_counter: int = 0
+            self.encoded: Deque[int] = deque()
+            self.code: int = 0
         return result
 
     def _decode_symbol(self):
@@ -157,13 +176,13 @@ class Coder:
         return next_symbol
 
 
-if __name__ == "__main__":
-    input_data = "In the TV show Homeland, Max Piotrowski, played by Maury Sterling, meets a tragic end in Season 8, Episode 8 titled Threnody(s). Max, a loyal and invaluable member of Carrie Mathisons team, is captured by Taliban forces during a mission in Afghanistan. Despite Carrie's efforts to negotiate his release, Max is ultimately executed by Jalal Haqqani, the new leader of the Taliban, as a demonstration of power and a message to the United States. Max's death is a significant and emotional moment in the series, highlighting the perilous nature of their work and the personal sacrifices made by the characters."
-    freq_table = SymbolFrequencyTable(list(set(input_data)))
-    coder = Coder(freq_table)
-
-    res = coder.encode(input_data, False)
-    print("".join(map(str, res)))
-    decoded = coder.decode(res, len(input_data), False)
-    print("".join(decoded))
-    assert input_data == "".join(decoded)
+# if __name__ == "__main__":
+#     input_data = "In the TV show Homeland, Max Piotrowski, played by Maury Sterling, meets a tragic end in Season 8, Episode 8 titled Threnody(s). Max, a loyal and invaluable member of Carrie Mathisons team, is captured by Taliban forces during a mission in Afghanistan. Despite Carrie's efforts to negotiate his release, Max is ultimately executed by Jalal Haqqani, the new leader of the Taliban, as a demonstration of power and a message to the United States. Max's death is a significant and emotional moment in the series, highlighting the perilous nature of their work and the personal sacrifices made by the characters."
+#     freq_table = SymbolFrequencyTable(list(set(input_data)))
+#     coder = Coder(freq_table)
+#
+#     res = coder.encode(input_data, False)
+#     print("".join(map(str, res)))
+#     decoded = coder.decode(res, len(input_data), False)
+#     print("".join(decoded))
+#     assert input_data == "".join(decoded)

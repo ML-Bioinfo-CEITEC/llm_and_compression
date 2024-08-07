@@ -10,19 +10,17 @@ class LanguageModel:
         symbols: List[int],
         scale_factor,
         next_token_probs: Callable[[List[int]], Dict[int, float]],
-        name: str = "LM",
     ):
 
-        self.name = name
         self.symbols = symbols
         self.num_symbols = len(symbols)
         self.freq: Dict[int, int] = {}
         self.prob: Dict[int, float] = {}
         self.next_token_probs = next_token_probs
         self.context = []
+        self.freq_total: int = 0
         self.scale_factor = scale_factor
         self.cumulative_frequency: Dict[int, Tuple[int, int]] = {}
-        self.freq_total: int = 0
 
         self._init_uniform()
 
@@ -39,8 +37,8 @@ class LanguageModel:
         self.freq[token] = self.freq.get(token, 0) + 1
         self.context.append(token)
         self.freq_total += 1
-        if len(self.context) > 1000:
-            self.context = self.context[-1000:]
+        if len(self.context) > 100:
+            self.context = self.context[-100:]
         self.prob = self.next_token_probs(self.context)
         self.cumulative_frequency = self.update_cum_freq()
 
@@ -81,17 +79,22 @@ class LanguageModel:
             for symbol, prob in self.prob.items()
         }
         for token, prop in scaled_freq.items():
-            # if prop == 0:
-            #     """
-            #     necessary to handle the situation where due to scaling and rounding of almost zero probabilities, we get tokens
-            #     with cumulative_frequency where low == high. This goes against AE's invariant that zero probability symbols are not allowed in the frequency table.
-            #     Making sure that the scaled integer interval's width is at least one for all tokens could make the algorithm slightly less efficient
-            #     but this efficiency is offset by the algorithm quickly adapting to the true source distribution.
-            #     """
-            #     prop += 1
+            if prop == 0:
+                """
+                necessary to handle the situation where due to scaling and rounding of almost zero probabilities, we get tokens
+                with cumulative_frequency where low == high. This goes against AE's invariant that zero probability symbols are not allowed in the frequency table.
+                Making sure that the scaled integer interval's width is at least one for all tokens could make the algorithm slightly less efficient
+                but this efficiency is offset by the algorithm quickly adapting to the true source distribution.
+                """
+                prop += 1
             cumulative_frequency[token] = (prev_prob, prev_prob + prop)
             prev_prob += prop
         return cumulative_frequency
+
+    def reset_state(self):
+        self.context = []
+        self.freq_total: int = 0
+        self._init_uniform()
 
     def find_correct_interval(self, target: int):
         symbols = list(self.cumulative_frequency.keys())

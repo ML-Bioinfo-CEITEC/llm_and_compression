@@ -112,5 +112,9 @@ class SymbolFrequencyTable:
                 right = mid - 1
         return symbols[result]
 
+    def reset_state(self):
+        self.freq_total: int = 0
+        self._init_uniform()
+
     def get_symbol_freq(self, symbol):
         return self.cumulative_frequency[symbol]
