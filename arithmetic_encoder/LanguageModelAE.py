@@ -69,26 +69,19 @@ class LanguageModel:
 
         Returns
         -------
-        Dict[int, Range]
+        Dict[int, Tuple[int, int]]
             A dictionary mapping the token IDs (integers) to their half-open Range of [low, high) corresponding to the scaled probability of the token
         """
         cumulative_frequency = {}
-        prev_prob = 0
+        prev_freq = 0
         scaled_freq = {
             symbol: round(self.scale_factor * prob)
             for symbol, prob in self.prob.items()
         }
-        for token, prop in scaled_freq.items():
-            if prop == 0:
-                """
-                necessary to handle the situation where due to scaling and rounding of almost zero probabilities, we get tokens
-                with cumulative_frequency where low == high. This goes against AE's invariant that zero probability symbols are not allowed in the frequency table.
-                Making sure that the scaled integer interval's width is at least one for all tokens could make the algorithm slightly less efficient
-                but this efficiency is offset by the algorithm quickly adapting to the true source distribution.
-                """
-                prop += 1
-            cumulative_frequency[token] = (prev_prob, prev_prob + prop)
-            prev_prob += prop
+        for token, freq in scaled_freq.items():
+            freq = max(1, freq)
+            cumulative_frequency[token] = (prev_freq, prev_freq + freq)
+            prev_freq += freq
         return cumulative_frequency
 
     def reset_state(self):
