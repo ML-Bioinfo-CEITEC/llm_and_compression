@@ -41,8 +41,6 @@ class Coder:
         self.high = low + symbol_frequency_high * new_range // total_frequency - 1
 
         # see _handle_shift_state for explanation of this condition
-        print(f"before_shift_low: {bin(self.low)}")
-        print(f"before_shift_high: {bin(self.high)}")
         msb_bit = self.max_range >> 1
         while ((self.low ^ self.high) & msb_bit) == 0:
             self._handle_shift_state(is_encoding)
@@ -99,13 +97,10 @@ class Coder:
         if is_encoding:
             self.underflow_counter += 1
         else:
-            print(f"encoded: {self.encoded}")
             encoded_bit = self.encoded.popleft() if len(self.encoded) else 0
-            print(f"encoded_bit: {encoded_bit}")
             old_code = self.code
             self.code &= self.max_range >> 1
             self.code |= ((old_code << 1) & (self.state_mask >> 1)) | encoded_bit
-            print(f"shift_code: {self.code}")
 
         self.low = (
             self.low << 1
@@ -142,21 +137,13 @@ class Coder:
     def _decode_symbol(self):
         total_freq = self.prob_model.get_total()
         current_range = self.high - self.low + 1
-        print("=======================================")
-        print(f"low: {self.low}, high: {self.high}")
-        print(f"range: {current_range}")
-        print(f"code: {self.code}")
         target = (((self.code - self.low) + 1) * total_freq - 1) // current_range
-        print(f"target: {target}")
 
         #  Find the symbol with the largest low smaller than target
         next_symbol = self.prob_model.find_correct_interval(target)
 
-        print(f"next_symbol: {next_symbol}")
-        print("=======================================")
         symbol_low = self.prob_model.get_low(next_symbol)
         symbol_high = self.prob_model.get_high(next_symbol)
-
         self.process_symbol(total_freq, symbol_low, symbol_high, False)
 
         return next_symbol
@@ -252,7 +239,6 @@ class SymbolFrequencyTable:
                 prop += 1
             cdf[token] = (prev_prob, prev_prob + prop)
             prev_prob += prop
-        print(self.prob)
         return cdf
 
     def find_correct_interval(self, target: int):
