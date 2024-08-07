@@ -1,3 +1,4 @@
+import copy
 from collections import deque
 from typing import Dict, List, Tuple, Union, Deque
 from tqdm import tqdm
@@ -6,6 +7,7 @@ from tqdm import tqdm
 class Coder:
     def __init__(self, probability_model: "SymbolFrequencyTable", state_bits: int = 16):
         self.prob_model = probability_model
+        self.decoder_prob_model = copy.deepcopy(self.prob_model)
         self.state_bits = (
             state_bits  # The number of bits we use to represent low and high
         )
@@ -40,12 +42,12 @@ class Coder:
         self.low = low + symbol_frequency_low * new_range // total_frequency
         self.high = low + symbol_frequency_high * new_range // total_frequency - 1
 
-        # see _handle_shift_state for explanation of this condition
+        # Check for shift condition: MSB bits of low and high are the same
         msb_bit = self.max_range >> 1
         while ((self.low ^ self.high) & msb_bit) == 0:
             self._handle_shift_state(is_encoding)
 
-        # see _handle_underflow_state for explanation of this condition
+        # Check for underflow condition: second MSB of low is 1 and of high is 0
         while (self.low & (~self.high) & (self.max_range >> 2)) != 0:
             self._handle_underflow_state(is_encoding)
 
@@ -109,10 +111,11 @@ class Coder:
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
     def encode(self, data, static=False) -> List[int]:
-        total_freq = self.prob_model.get_total()
         for symbol in tqdm(data, desc="Compressing..."):
+            total_freq = self.prob_model.get_total()
             symbol_freq_low = self.prob_model.get_low(symbol)
             symbol_freq_high = self.prob_model.get_high(symbol)
+
             self.process_symbol(total_freq, symbol_freq_low, symbol_freq_high)
             if not static:
                 self.prob_model.update_table(symbol)
@@ -123,27 +126,30 @@ class Coder:
         self.low: int = 0
         self.high: int = self.state_mask
         self.encoded = deque(encoded)
+
         for _ in range(self.state_bits):
             encoded_bit = self.encoded.popleft() if len(self.encoded) else 0
             self.code = self.code << 1 | encoded_bit
+
         result = []
         for _ in tqdm(range(encoded_len), desc="Decompressing..."):
             symbol = self._decode_symbol()
+
             if not static:
-                self.prob_model.update_table(symbol)
+                self.decoder_prob_model.update_table(symbol)
             result.append(symbol)
         return result
 
     def _decode_symbol(self):
-        total_freq = self.prob_model.get_total()
+        total_freq = self.decoder_prob_model.get_total()
         current_range = self.high - self.low + 1
         target = (((self.code - self.low) + 1) * total_freq - 1) // current_range
 
         #  Find the symbol with the largest low smaller than target
-        next_symbol = self.prob_model.find_correct_interval(target)
+        next_symbol = self.decoder_prob_model.find_correct_interval(target)
 
-        symbol_low = self.prob_model.get_low(next_symbol)
-        symbol_high = self.prob_model.get_high(next_symbol)
+        symbol_low = self.decoder_prob_model.get_low(next_symbol)
+        symbol_high = self.decoder_prob_model.get_high(next_symbol)
         self.process_symbol(total_freq, symbol_low, symbol_high, False)
 
         return next_symbol
@@ -162,8 +168,8 @@ class SymbolFrequencyTable:
         self.scale_factor = scale_factor
         self.freq: Dict[Union[int, str], int] = {}
         self.prob: Dict[Union[int, str], float] = {}
-        self.cdf: Dict[Union[int, str], Tuple[int, int]] = {}
-        self.total: int = 0
+        self.cumulative_frequency: Dict[Union[int, str], Tuple[int, int]] = {}
+        self.freq_total: int = 0
 
         if probs is not None:
             self._init_from_probs(probs)
@@ -172,18 +178,19 @@ class SymbolFrequencyTable:
         else:
             self._init_uniform()
 
-        self.total = sum(self.freq.values())
-
     def _init_uniform(self) -> None:
         self.freq = {symbol: 1 for symbol in self.symbols}
         self.prob = {symbol: 1 / self.num_symbols for symbol in self.symbols}
-        self.cdf = self.update_cdf()
+        self.cumulative_frequency = self.update_cum_freq()
+        self.update_cum_freq()
 
     def _init_from_freq(self, freq: List[int]) -> None:
         """Initialize the table from frequencies."""
         self.freq = dict(zip(self.symbols, freq))
-        self.total = sum(self.freq.values())
-        self.prob = {symbol: freq / self.total for symbol, freq in self.freq.items()}
+        self.prob = {
+            symbol: freq / sum(self.freq.values()) for symbol, freq in self.freq.items()
+        }
+        self.update_cum_freq()
 
     def _init_from_probs(self, probs: List[float]) -> None:
         """Initialize the table from probabilities."""
@@ -192,29 +199,31 @@ class SymbolFrequencyTable:
             symbol: round(self.scale_factor * prob)
             for symbol, prob in self.prob.items()
         }
-        cdf = {}
+        cumulative_frequency = {}
         cumsum = 0
         for symbol, freq in self.freq.items():
-            cdf[symbol] = (cumsum, cumsum + freq)
+            cumulative_frequency[symbol] = (cumsum, cumsum + freq)
             cumsum += freq
-        self.cdf = cdf
+        self.cumulative_frequency = cumulative_frequency
 
     def get_total(self):
-        return self.total
+        return self.cumulative_frequency[self.symbols[-1]][1]
 
     def get_low(self, symbol):
-        return self.cdf[symbol][0]
+        return self.cumulative_frequency[symbol][0]
 
     def get_high(self, symbol):
-        return self.cdf[symbol][1]
+        return self.cumulative_frequency[symbol][1]
 
     def update_table(self, symbol):
         self.freq[symbol] = self.freq.get(symbol, 0) + 1
-        self.total += 1
-        self.prob = {symbol: freq / self.total for symbol, freq in self.freq.items()}
-        self.cdf = self.update_cdf()
+        self.freq_total += 1
+        self.prob = {
+            symbol: freq / self.freq_total for symbol, freq in self.freq.items()
+        }
+        self.cumulative_frequency = self.update_cum_freq()
 
-    def update_cdf(self) -> Dict[Union[int, str], Tuple[int, int]]:
+    def update_cum_freq(self) -> Dict[Union[int, str], Tuple[int, int]]:
         """Create an integer-scaled cummulative distribution function from a probability dist. and scaling factor
 
         Returns
@@ -222,28 +231,28 @@ class SymbolFrequencyTable:
         Dict[int, Range]
             A dictionary mapping the token IDs (integers) to their half-open Range of [low, high) corresponding to the scaled probability of the token
         """
-        cdf = {}
+        cumulative_frequency = {}
         prev_prob = 0
         scaled_freq = {
             symbol: round(self.scale_factor * prob)
             for symbol, prob in self.prob.items()
         }
         for token, prop in scaled_freq.items():
-            if prop == 0:
-                """
-                necessary to handle the situation where due to scaling and rounding of almost zero probabilities, we get tokens
-                with cdf where low == high. This goes against AE's invariant that zero probability symbols are not allowed in the frequency table.
-                Making sure that the scaled integer interval's width is at least one for all tokens could make the algorithm slightly less efficient
-                but this efficiency is offset by the algorithm quickly adapting to the true source distribution.
-                """
-                prop += 1
-            cdf[token] = (prev_prob, prev_prob + prop)
+            # if prop == 0:
+            #     """
+            #     necessary to handle the situation where due to scaling and rounding of almost zero probabilities, we get tokens
+            #     with cumulative_frequency where low == high. This goes against AE's invariant that zero probability symbols are not allowed in the frequency table.
+            #     Making sure that the scaled integer interval's width is at least one for all tokens could make the algorithm slightly less efficient
+            #     but this efficiency is offset by the algorithm quickly adapting to the true source distribution.
+            #     """
+            #     prop += 1
+            cumulative_frequency[token] = (prev_prob, prev_prob + prop)
             prev_prob += prop
-        return cdf
+        return cumulative_frequency
 
     def find_correct_interval(self, target: int):
-        symbols = list(self.cdf.keys())
-        ranges = list(self.cdf.values())
+        symbols = list(self.cumulative_frequency.keys())
+        ranges = list(self.cumulative_frequency.values())
 
         left = 0
         right = len(ranges) - 1
@@ -259,15 +268,16 @@ class SymbolFrequencyTable:
         return symbols[result]
 
     def get_symbol_freq(self, symbol):
-        return self.cdf[symbol]
+        return self.cumulative_frequency[symbol]
 
 
 if __name__ == "__main__":
-    freq_table = SymbolFrequencyTable(["A", "B", "C"], probs=[1 / 3, 1 / 3, 1 / 3])
+    input_data = "In the TV show Homeland, Max Piotrowski, played by Maury Sterling, meets a tragic end in Season 8, Episode 8 titled Threnody(s). Max, a loyal and invaluable member of Carrie Mathisons team, is captured by Taliban forces during a mission in Afghanistan. Despite Carrie's efforts to negotiate his release, Max is ultimately executed by Jalal Haqqani, the new leader of the Taliban, as a demonstration of power and a message to the United States. Max's death is a significant and emotional moment in the series, highlighting the perilous nature of their work and the personal sacrifices made by the characters."
+    freq_table = SymbolFrequencyTable(list(set(input_data)))
     coder = Coder(freq_table)
-    input_data = "AAAAAAAAAAAAAAAAAAAAAAAAABBBBBBAAAAAAAAAAAAAAAAAABBBBCCCC"
-    res = coder.encode(input_data, True)
+
+    res = coder.encode(input_data, False)
     print("".join(map(str, res)))
-    decoded = coder.decode(res, len(input_data), True)
+    decoded = coder.decode(res, len(input_data), False)
     print("".join(decoded))
     assert input_data == "".join(decoded)
