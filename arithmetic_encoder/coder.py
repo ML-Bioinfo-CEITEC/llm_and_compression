@@ -10,7 +10,7 @@ class Coder:
     def __init__(
         self,
         probability_model: "LanguageModel",
-        state_bits: int = 16,
+        state_bits: int = 64,
         reset_model_after_finish: bool = False,
     ):
         self.prob_model = probability_model
@@ -49,9 +49,9 @@ class Coder:
         low = self.low
         self.low = low + symbol_frequency_low * new_range // total_frequency
         self.high = low + symbol_frequency_high * new_range // total_frequency - 1
-
         # Check for shift condition: MSB bits of low and high are the same
         msb_bit = self.max_range >> 1
+
         while ((self.low ^ self.high) & msb_bit) == 0:
             self._handle_shift_state(is_encoding)
 
@@ -118,14 +118,15 @@ class Coder:
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
     def encode(self, data, static=False) -> List[int]:
-        for symbol in tqdm(data, desc="Compressing..."):
-            total_freq = self.prob_model.get_total()
-            symbol_freq_low = self.prob_model.get_low(symbol)
-            symbol_freq_high = self.prob_model.get_high(symbol)
+        for i, symbol in tqdm(enumerate(data), desc="Compressing..."):
+            total_freq = self.prob_model.get_total(i)
+            symbol_freq_low = self.prob_model.get_low(symbol, i)
+            symbol_freq_high = self.prob_model.get_high(symbol, i)
 
             self.process_symbol(total_freq, symbol_freq_low, symbol_freq_high)
             if not static:
-                self.prob_model.update_table(symbol)
+                ...
+                # self.prob_model.update_table(symbol)
         self.encoded_result.append(1)
         if self.reset_model:
             self.prob_model.reset_state()
@@ -144,8 +145,8 @@ class Coder:
             self.code = self.code << 1 | encoded_bit
 
         result = []
-        for _ in tqdm(range(encoded_len), desc="Decompressing..."):
-            symbol = self._decode_symbol()
+        for i in tqdm(range(encoded_len), desc="Decompressing..."):
+            symbol = self._decode_symbol(i)
 
             if not static:
                 self.decoder_prob_model.update_table(symbol)
@@ -160,16 +161,20 @@ class Coder:
             self.code: int = 0
         return result
 
-    def _decode_symbol(self):
-        total_freq = self.decoder_prob_model.get_total()
+    def _decode_symbol(self, decoded_symbol_index: int) -> int:
+        total_freq = self.decoder_prob_model.get_total(decoded_symbol_index)
         current_range = self.high - self.low + 1
         target = (((self.code - self.low) + 1) * total_freq - 1) // current_range
 
         #  Find the symbol with the largest low smaller than target
-        next_symbol = self.decoder_prob_model.find_correct_interval(target)
+        next_symbol = self.decoder_prob_model.find_correct_interval(
+            target, decoded_symbol_index
+        )
 
-        symbol_low = self.decoder_prob_model.get_low(next_symbol)
-        symbol_high = self.decoder_prob_model.get_high(next_symbol)
+        symbol_low = self.decoder_prob_model.get_low(next_symbol, decoded_symbol_index)
+        symbol_high = self.decoder_prob_model.get_high(
+            next_symbol, decoded_symbol_index
+        )
         self.process_symbol(total_freq, symbol_low, symbol_high, False)
 
         return next_symbol
