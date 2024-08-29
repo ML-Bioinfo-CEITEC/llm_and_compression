@@ -70,8 +70,7 @@ class Coder:
             low_msb = self.low >> (self.state_bits - 1)  # get the MSB bit
             self.encoded_result.append(low_msb)  # push the MSB bit into output
             # push underflow_counter copies of the opposite bit
-            for _ in range(self.underflow_counter):
-                self.encoded_result.append(low_msb ^ 1)
+            self.encoded_result.extend([low_msb ^ 1] * self.underflow_counter)
             self.underflow_counter = 0
         else:
             encoded_bit = self.encoded.popleft() if len(self.encoded) else 0
