@@ -7,7 +7,7 @@ from coder import run_encoding
 import logging
 
 app = FastAPI(
-    title="DNA Arithemtic Coding Compression",
+    title="DNA Arithmetic Coding Compression",
     description="A simple DNA compression API",
     version="0.1"
 )
