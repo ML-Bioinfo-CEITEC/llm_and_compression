@@ -7,6 +7,11 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 import os
 
+from arithmetic_encoder.coder import Coder
+from arithmetic_encoder.LanguageModelAE import LanguageModel
+
+import sequence_complexity
+
 from typing import List, Dict
 from tqdm import tqdm
 from datasets import load_dataset, config
@@ -75,7 +80,8 @@ def precompute_cdfs(model, token_ids, vocab_size, device='cuda', scale_factor=50
 
 def precompute_cdfs_batch(model, tokenizer, token_ids, vocab_size, device='cuda', scale_factor=50000, batch_size=32, max_context_len=50):
     contexts = [token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i] for i in range(1, len(token_ids))]
-    start_cdf = scale_cdf(np.array([[1/vocab_size for _ in range(vocab_size)]]).cumsum())
+    # When we predict the first token, we don't have any previous context => the start cdf will be uniform
+    start_cdf = scale_cdf(np.array([[1/vocab_size for _ in range(vocab_size)]]).cumsum(), scale_factor)
     
     results = []
 
@@ -87,13 +93,14 @@ def precompute_cdfs_batch(model, tokenizer, token_ids, vocab_size, device='cuda'
 
         # Pad sequences in the batch
         padded_contexts = [context + [tokenizer.pad_token_id] * (max_context_len - len(context)) for context in batch_contexts]
+        # prepare attention mask
         attention_mask = [[0 if token == tokenizer.pad_token_id else 1 for token in context] for context in padded_contexts]
 
         batch_cdfs = next_token_cdf_batch(model, padded_contexts, attention_mask)
         results.append(batch_cdfs)
 
     stacked_cdfs = np.concatenate(results)
-    scaled_cdfs = np.apply_along_axis(scale_cdf, 1, stacked_cdfs)
+    scaled_cdfs = np.apply_along_axis(scale_cdf, 1, stacked_cdfs, scale_factor=scale_factor)
     stacked_cdfs = scaled_cdfs.reshape(-1, scaled_cdfs.shape[-1])
     cdfs_result = np.insert(stacked_cdfs, 0, start_cdf, axis=0)
     cdfs_result = cdfs_result.astype(np.uint16) # casting to uint16 to save memory
@@ -169,18 +176,18 @@ def compression_percentage(compressed: List[int], uncompresed: str | List[int], 
 
 def run_pipeline(model, tokenizer, dna_sequence, vocab_size, batch_size = 256, compute_seq_complexity = True, compute_LZ_complexity = True):
     tokens = tokenizer.encode(dna_sequence, return_tensors='pt').tolist()[0]
-    token_cdfs = precompute_cdfs_batch(model, tokenizer, tokens, batch_size=batch_size)
+    token_cdfs = precompute_cdfs_batch(model, tokenizer, tokens, vocab_size=vocab_size, batch_size=batch_size)
 
-    languageModel = LanguageModel(token_cdfs, list(range(TOKENIZER_VOCAB_SIZE)))
-    coder = Coder(languageModel, state_bits = 64,  reset_model_after_finish=True)
+    languageModel = LanguageModel(token_cdfs, list(range(vocab_size)))
+    coder = Coder(languageModel, state_bits = 64, reset_model_after_finish=True)
     encoded = coder.encode(tokens)
 
     compressed_percentage = compression_percentage(encoded, dna_sequence)
     if compute_seq_complexity:
-        complexity = seq_complexity(dna_sequence)
+        complexity = sequence_complexity.seq_complexity(dna_sequence)
 
     if compute_LZ_complexity:
-        LZ_complexity = LZcomplexity(dna_sequence)
+        LZ_complexity = sequence_complexity.LZcomplexity(dna_sequence)
     
     compression_result = pd.DataFrame(
         {
