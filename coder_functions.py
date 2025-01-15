@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import os
 
 from arithmetic_encoder.coder import Coder
-from arithmetic_encoder.LanguageModelAE import LanguageModel
+from arithmetic_encoder.LanguageModelAE import LanguageModelAE
 
 import sequence_complexity
 
@@ -103,7 +103,7 @@ def precompute_cdfs_batch(model, tokenizer, token_ids, vocab_size, device='cuda'
     scaled_cdfs = np.apply_along_axis(scale_cdf, 1, stacked_cdfs, scale_factor=scale_factor)
     stacked_cdfs = scaled_cdfs.reshape(-1, scaled_cdfs.shape[-1])
     cdfs_result = np.insert(stacked_cdfs, 0, start_cdf, axis=0)
-    cdfs_result = cdfs_result.astype(np.uint16) # casting to uint16 to save memory
+    cdfs_result = cdfs_result.astype(np.uint32) # casting to uint16 to save memory TODO changed this momentarily to 32 to try out the larger tokenizer (25000), with 16 bits it would overflow the 2^16 and compression would crash
     return cdfs_result
 
 @torch.no_grad()
@@ -178,7 +178,7 @@ def run_pipeline(model, tokenizer, dna_sequence, vocab_size, batch_size = 256, c
     tokens = tokenizer.encode(dna_sequence, return_tensors='pt').tolist()[0]
     token_cdfs = precompute_cdfs_batch(model, tokenizer, tokens, vocab_size=vocab_size, batch_size=batch_size)
 
-    languageModel = LanguageModel(token_cdfs, list(range(vocab_size)))
+    languageModel = LanguageModelAE(token_cdfs, list(range(vocab_size)))
     coder = Coder(languageModel, state_bits = 64, reset_model_after_finish=True)
     encoded = coder.encode(tokens)
 

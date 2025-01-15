@@ -3,13 +3,13 @@ from collections import deque
 from typing import List, Deque
 from tqdm import tqdm
 
-from arithmetic_encoder.LanguageModelAE import LanguageModel
+from arithmetic_encoder.LanguageModelAE import LanguageModelAE
 
 
 class Coder:
     def __init__(
         self,
-        probability_model: "LanguageModel",
+        probability_model: "LanguageModelAE",
         state_bits: int = 64,
         reset_model_after_finish: bool = False,
     ):
@@ -49,6 +49,7 @@ class Coder:
         low = self.low
         self.low = low + symbol_frequency_low * new_range // total_frequency
         self.high = low + symbol_frequency_high * new_range // total_frequency - 1
+        
         # Check for shift condition: MSB bits of low and high are the same
         msb_bit = self.max_range >> 1
 

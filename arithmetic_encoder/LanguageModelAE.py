@@ -1,7 +1,7 @@
 from typing import List, Dict
 
 
-class LanguageModel:
+class LanguageModelAE:
     """model to be plugged into AECompressor"""
 
     def __init__(self, cdfs, symbols: List[int]):
@@ -13,7 +13,10 @@ class LanguageModel:
         self.freq_total: int = 0
 
     def get_total(self, cdf_index):
-        return int(self.cdfs[cdf_index][self.symbols[-1]])
+        total = int(self.cdfs[cdf_index][self.symbols[-1]]) # the last element of the cdf array will be the total
+        if total == 0:
+            raise ValueError("Sum of cdf is 0! The cdf has probably overflown the given type's precision")
+        return total
 
     def get_low(self, symbol, cdf_index):
         if symbol == 0:
