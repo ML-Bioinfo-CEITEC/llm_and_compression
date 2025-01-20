@@ -187,35 +187,58 @@ class GPT(nn.Module):
 
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
-
+print(f"using device: {device}")
 
 # -----------------------------------------------------------------------------
 
-with open(Path("DNA_data/GRCh38.p14.fna.line.valid"), "r") as f:
-    seq_text = f.read()
+tokenizer_config_path = Path("./tokenizers/GRCh38.p14_tokenizer_256.json")
 
-sample_seq = seq_text[:1000]
 
-# Tokenize
+class DataLoader:
+    def __init__(self, B: int, T: int, data_path: Path, tokenizer_path: Path):
+        # load input data
+        print(f"loading input sequences from {str(data_path)}")
+        with open(data_path, "r") as f:
+            text = f.read()
+        print(f"creating tokenizer from {str(tokenizer_path)}")
+        new_tokenizer = Tokenizer.from_file(str(tokenizer_path))
+        tokenizer = GPT2TokenizerFast(tokenizer_object=new_tokenizer)
+        print("tokenizing the whole thing")
+        tokens = tokenizer.encode(text)
+        self.tokens = torch.tensor(tokens)
+        print(f"loaded {len(self.tokens)} tokens")
+        print(f"1 epoch = {len(self.tokens) // (B * T)} batches")
 
-tokenizer_path = Path("./tokenizers/GRCh38.p14_tokenizer_256.json")
+        self.current_pos = 0
 
-new_tokenizer = Tokenizer.from_file(str(tokenizer_path))
-tokenizer = GPT2TokenizerFast(tokenizer_object=new_tokenizer)
+    def next_batch(self):
+        buf = self.tokens[self.current_pos : self.current_pos + self.B * self.T + 1]
+        x = (buf[:-1]).view(self.B, self.T)
+        y = (buf[1:]).view(self.B, self.T)
 
-tokens = tokenizer.encode(sample_seq)
+        self.current_pos += self.B * self.T
 
-B, T = 4, 32
+        if self.current_pos + (self.B * self.T + 1) > len(self.tokens):
+            self.current_pos = 0
+        return x, y
 
-buf = torch.tensor(
-    tokens[: B * T + 1]
-)  # for B, T = 4, 32 we get a buffer of 129 tokens
-x = buf[:-1].view(B, T)  # get everything up to last token and arrange in B by T matrix
-y = buf[1:].view(
-    B, T
-)  # get everything but the first token and arrange in B by T matrix
+
+train_loader = DataLoader(
+    B=4,
+    T=32,
+    data_path=Path("DNA_data/GRCh38.p14.fna.line.valid"),
+    tokenizer_path=tokenizer_config_path,
+)
 
 model = GPT(GPTConfig())
 model.to(device)
-logits, loss = model(x, y)
-print(loss)
+
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+for i in range(50):
+    x, y = train_loader.next_batch()
+    x, y = x.to(device), y.to(device)
+    optimizer.zero_grad()
+    logits, loss = model(x, y)
+    loss.backward()
+    optimizer.step()
+    print(f"step {i}, loss: {loss.item():.3}")
