@@ -196,6 +196,9 @@ tokenizer_config_path = Path("./tokenizers/GRCh38.p14_tokenizer_256.json")
 
 class DataLoader:
     def __init__(self, B: int, T: int, data_path: Path, tokenizer_path: Path):
+        self.B = B
+        self.T = T
+
         # load input data
         print(f"loading input sequences from {str(data_path)}")
         with open(data_path, "r") as f:
