@@ -1,3 +1,4 @@
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -130,10 +131,10 @@ class Block(nn.Module):
 
 @dataclass
 class GPTConfig:
-    block_size: int = 256
+    block_size: int = 1024
     vocab_size: int = 256
-    n_layer: int = 6
-    n_head: int = 6
+    n_layer: int = 12
+    n_head: int = 12
     n_embd: int = 768
 
 
@@ -225,7 +226,7 @@ class DataLoader:
         print(f"loading input sequences from {str(data_path)}")
         with open(data_path, "r") as f:
             text = f.read()
-        text = text[:10000]
+        text = text[:300000]
         print(f"creating tokenizer from {str(tokenizer_path)}")
         new_tokenizer = Tokenizer.from_file(str(tokenizer_path))
         tokenizer = GPT2TokenizerFast(tokenizer_object=new_tokenizer)
@@ -250,21 +251,31 @@ class DataLoader:
 
 
 train_loader = DataLoader(
-    B=4,
-    T=32,
+    B=16,
+    T=1024,
     data_path=Path("DNA_data/GRCh38.p14.fna.line.valid"),
     tokenizer_path=tokenizer_config_path,
 )
-
+torch.set_float32_matmul_precision("high")
 model = GPT(GPTConfig())
 model.to(device)
+model = torch.compile(model)
 
 optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+
 for i in range(50):
+    t0 = time.time()
     x, y = train_loader.next_batch()
     x, y = x.to(device), y.to(device)
     optimizer.zero_grad()
-    logits, loss = model(x, y)
+    with torch.autocast(device_type=device, dtype=torch.bfloat16):
+        logits, loss = model(x, y)
     loss.backward()
     optimizer.step()
-    print(f"step {i + i}, loss: {loss.item():.3}")
+    torch.cuda.synchronize()
+    t1 = time.time()
+    dt = (t1 - t0) * 1000  # diff in ms
+    tokens_per_sec = (train_loader.B * train_loader.T) / (t1 - t0)
+    print(
+        f"step {i}, loss: {loss.item():.3f}, dt: {dt:.2f}ms, tok/sec: {tokens_per_sec:.2f}"
+    )
