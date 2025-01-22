@@ -1,12 +1,14 @@
+import inspect
+import math
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn as nn
-from tokenizers import Tokenizer
 from torch.nn import functional as F
-from transformers import GPT2TokenizerFast
 
 # ----------------------------------------------
 
@@ -204,6 +206,35 @@ class GPT(nn.Module):
             loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1))
         return logits, loss
 
+    def configure_optimizers(self, weight_decay, learning_rate, device_type):
+        # start with all of the candidate parameters (that require grad)
+        param_dict = {pn: p for pn, p in self.named_parameters()}
+        param_dict = {pn: p for pn, p in param_dict.items() if p.requires_grad}
+        # create optim groups. Any parameters that is 2D will be weight decayed, otherwise no.
+        # i.e. all weight tensors in matmuls + embeddings decay, all biases and layernorms don't.
+        decay_params = [p for n, p in param_dict.items() if p.dim() >= 2]
+        nodecay_params = [p for n, p in param_dict.items() if p.dim() < 2]
+        optim_groups = [
+            {"params": decay_params, "weight_decay": weight_decay},
+            {"params": nodecay_params, "weight_decay": 0.0},
+        ]
+        num_decay_params = sum(p.numel() for p in decay_params)
+        num_nodecay_params = sum(p.numel() for p in nodecay_params)
+        print(
+            f"num decayed parameter tensors: {len(decay_params)}, with {num_decay_params:,} parameters"
+        )
+        print(
+            f"num non-decayed parameter tensors: {len(nodecay_params)}, with {num_nodecay_params:,} parameters"
+        )
+        # Create AdamW optimizer and use the fused version if it is available
+        fused_available = "fused" in inspect.signature(torch.optim.AdamW).parameters
+        use_fused = fused_available and device_type == "cuda"
+        print(f"using fused AdamW: {use_fused}")
+        optimizer = torch.optim.AdamW(
+            optim_groups, lr=learning_rate, betas=(0.9, 0.95), eps=1e-8, fused=use_fused
+        )
+        return optimizer
+
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"using device: {device}")
@@ -212,30 +243,49 @@ torch.manual_seed(42)
 if torch.cuda.is_available():
     torch.cuda.manual_seed(42)
 
+total_batch_size = 524288  # 2**19, ~0.5M tokens
+B = 256  # micro batch size
+T = 1024  # sequence length
+assert total_batch_size % (B * T) == 0, "make sure total_batch_size is divisible by B*T"
+grad_accum_steps = total_batch_size // (B * T)
+print(f"total desired batch size: {total_batch_size}")
+print(f"=> calculated gradient accumulation steps: {grad_accum_steps}")
+
+
 # -----------------------------------------------------------------------------
 
 tokenizer_config_path = Path("./tokenizers/GRCh38.p14_tokenizer_256.json")
 
 
+def load_tokens(filename):
+    npt = np.load(filename)
+    npt = npt.astype(np.int32)
+    ptt = torch.tensor(npt, dtype=torch.long)
+    return ptt
+
+
 class DataLoader:
-    def __init__(self, B: int, T: int, data_path: Path, tokenizer_path: Path):
+    def __init__(self, B: int, T: int, split: str):
         self.B = B
         self.T = T
 
-        # load input data
-        print(f"loading input sequences from {str(data_path)}")
-        with open(data_path, "r") as f:
-            text = f.read()
-        text = text[:300000]
-        print(f"creating tokenizer from {str(tokenizer_path)}")
-        new_tokenizer = Tokenizer.from_file(str(tokenizer_path))
-        tokenizer = GPT2TokenizerFast(tokenizer_object=new_tokenizer)
-        print("tokenizing the whole thing")
-        tokens = tokenizer.encode(text)
-        self.tokens = torch.tensor(tokens)
-        print(f"loaded {len(self.tokens)} tokens")
-        print(f"1 epoch = {len(self.tokens) // (B * T)} batches")
+        assert split in {"train", "valid"}
 
+        data_root = "GRCh38.p14_token_shards"
+        shards = os.listdir(data_root)
+        shards = [s for s in shards if split in s]
+        shards = sorted(shards)
+        shards = [os.path.join(data_root, s) for s in shards]
+        self.shards = shards
+
+        assert len(shards) > 0, f"no shards found for split {split}"
+
+        print(f"found {len(shards)} shards for split {split}")
+        self.reset()
+
+    def reset(self):
+        self.current_shard = 0
+        self.tokens = load_tokens(self.shards[self.current_shard])
         self.current_pos = 0
 
     def next_batch(self):
@@ -246,36 +296,101 @@ class DataLoader:
         self.current_pos += self.B * self.T
 
         if self.current_pos + (self.B * self.T + 1) > len(self.tokens):
+            self.current_shard = (self.current_shard + 1) % len(self.shards)
+            self.tokens = load_tokens(self.shards[self.current_shard])
             self.current_pos = 0
         return x, y
 
 
-train_loader = DataLoader(
-    B=16,
-    T=1024,
-    data_path=Path("DNA_data/GRCh38.p14.fna.line.valid"),
-    tokenizer_path=tokenizer_config_path,
-)
+train_loader = DataLoader(B=B, T=T, split="train")
+
+val_loader = DataLoader(B=T, T=T, split="valid")
+
 torch.set_float32_matmul_precision("high")
 model = GPT(GPTConfig())
 model.to(device)
 model = torch.compile(model)
 
-optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+optimizer = model.configure_optimizers(
+    weight_decay=0.1, learning_rate=6e-4, device_type=device
+)
 
-for i in range(50):
+log_dir = "log"
+os.makedirs(log_dir, exist_ok=True)
+log_file = os.path.join(log_dir, "log.txt")
+with open(log_file, "w") as f:  # open for writing to clear the file
+    pass
+
+max_lr = 6e-4
+min_lr = max_lr * 0.1
+warmup_steps = 300
+
+max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
+
+
+def get_lr(it):
+    # 1) linear warmup for warmup_steps
+    if it < warmup_steps:
+        return max_lr * (it + 1) / warmup_steps
+    # 2)
+    if it > max_steps:
+        return min_lr
+    # 3) in between use cosine decay
+    decay_ratio = (it - warmup_steps) / (max_steps - warmup_steps)
+    assert 0 <= decay_ratio <= 1
+    coeff = 0.5 * (1.0 + math.cos(math.pi * decay_ratio))
+    return min_lr + coeff * (max_lr - min_lr)
+
+
+for step in range(max_steps):
     t0 = time.time()
-    x, y = train_loader.next_batch()
-    x, y = x.to(device), y.to(device)
+
+    # evaluate on validation
+    if step % 100 == 0:
+        model.eval()
+        val_loader.reset()
+        with torch.no_grad():
+            val_loss_accum = 0.0
+            val_loss_steps = 20
+            for _ in range(val_loss_steps):
+                x, y = val_loader.next_batch()
+                x, y = x.to(device), y.to(device)
+                with torch.autocast(device_type=device, dtype=torch.bfloat16):
+                    logits, loss = model(x, y)
+                loss = loss / val_loss_steps
+                val_loss_accum += loss.detach()
+        print(f"validation loss: {val_loss_accum.item():.4f}")
+        with open(log_file, "a") as f:
+            f.write(f"{step} val {val_loss_accum.item():.4f}\n")
+        print(f"validation perplexity: {math.exp(val_loss_accum):.2f}")
+
+    model.train()
     optimizer.zero_grad()
-    with torch.autocast(device_type=device, dtype=torch.bfloat16):
-        logits, loss = model(x, y)
-    loss.backward()
+
+    loss_accum = 0.0
+    for micro_step in range(grad_accum_steps):
+        # fetch batch
+        x, y = train_loader.next_batch()
+        x, y = x.to(device), y.to(device)
+        with torch.autocast(device_type=device, dtype=torch.bfloat16):
+            logits, loss = model(x, y)
+        loss = loss / grad_accum_steps
+        loss_accum += loss.detach()
+        loss.backward()
+    norm = torch.nn.utils.clip_grad_norm(model.parameters(), 1.0)
+    lr = get_lr(step)
+    for param_group in optimizer.param_groups:
+        param_group["lr"] = lr
     optimizer.step()
-    torch.cuda.synchronize()
+
+    torch.cuda.synchronize()  # sync the gpu to correctly measure elapsed time
+
     t1 = time.time()
-    dt = (t1 - t0) * 1000  # diff in ms
-    tokens_per_sec = (train_loader.B * train_loader.T) / (t1 - t0)
+    dt = t1 - t0  # time difference in seconds
+    tokens_processed = train_loader.B * train_loader.T * grad_accum_steps
+    tokens_per_sec = tokens_processed / dt
     print(
-        f"step {i}, loss: {loss.item():.3f}, dt: {dt:.2f}ms, tok/sec: {tokens_per_sec:.2f}"
+        f"step {step:5d} | loss: {loss_accum.item():.6f} | lr {lr:.4e} | norm: {norm:.4f} | dt: {dt * 1000:.2f}ms | tok/sec: {tokens_per_sec:.2f}"
     )
+    with open(log_file, "a") as f:
+        f.write(f"{step} train {loss_accum.item():.6f}\n")
