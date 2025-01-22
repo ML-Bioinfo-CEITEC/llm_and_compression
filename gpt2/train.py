@@ -244,7 +244,7 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed(42)
 
 total_batch_size = 524288  # 2**19, ~0.5M tokens
-B = 128  # micro batch size | 256 fits into H100 (with 256 vocab) | 64 fits into
+B = 64  # micro batch size | 256 fits into H100 (with 256 vocab) | 64 fits into
 T = 1024  # sequence length
 assert total_batch_size % (B * T) == 0, "make sure total_batch_size is divisible by B*T"
 grad_accum_steps = total_batch_size // (B * T)
@@ -329,7 +329,7 @@ min_lr = max_lr * 0.1
 warmup_steps = 300
 
 max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
-num_epochs = 1
+num_epochs = 5
 
 
 def get_lr(it):
@@ -352,7 +352,7 @@ for epoch in range(num_epochs):
     print(f"epoch: {epoch}")
     for step in range(max_steps):
         t0 = time.time()
-
+        last_step = step == max_steps - 1
         # evaluate on validation
         if step % 100 == 0:
             model.eval()
@@ -372,7 +372,7 @@ for epoch in range(num_epochs):
                 f.write(f"{epoch} {step} val {val_loss_accum.item():.4f}\n")
             print(f"validation perplexity: {math.exp(val_loss_accum):.2f}")
 
-        if step % 1000 == 0:
+        if step > 0 and step % 600 == 0 or last_step:
             checkpoint_path = checkpoint_dir / f"{model_run_name}_{epoch}_{step}.pt"
             torch.save(
                 {
