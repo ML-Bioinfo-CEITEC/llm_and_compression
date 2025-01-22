@@ -244,7 +244,7 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed(42)
 
 total_batch_size = 524288  # 2**19, ~0.5M tokens
-B = 256  # micro batch size
+B = 128  # micro batch size | 256 fits into H100 (with 256 vocab) | 64 fits into
 T = 1024  # sequence length
 assert total_batch_size % (B * T) == 0, "make sure total_batch_size is divisible by B*T"
 grad_accum_steps = total_batch_size // (B * T)
@@ -321,11 +321,15 @@ log_file = os.path.join(log_dir, "log.txt")
 with open(log_file, "w") as f:  # open for writing to clear the file
     pass
 
+checkpoint_dir = Path("checkpoints")
+checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
 max_lr = 6e-4
 min_lr = max_lr * 0.1
 warmup_steps = 300
 
 max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
+num_epochs = 1
 
 
 def get_lr(it):
@@ -342,55 +346,80 @@ def get_lr(it):
     return min_lr + coeff * (max_lr - min_lr)
 
 
-for step in range(max_steps):
-    t0 = time.time()
+model_run_name = "gpt2_256"
 
-    # evaluate on validation
-    if step % 100 == 0:
-        model.eval()
-        val_loader.reset()
-        with torch.no_grad():
-            val_loss_accum = 0.0
-            val_loss_steps = 20
-            for _ in range(val_loss_steps):
-                x, y = val_loader.next_batch()
-                x, y = x.to(device), y.to(device)
-                with torch.autocast(device_type=device, dtype=torch.bfloat16):
-                    logits, loss = model(x, y)
-                loss = loss / val_loss_steps
-                val_loss_accum += loss.detach()
-        print(f"validation loss: {val_loss_accum.item():.4f}")
+for epoch in range(num_epochs):
+    print(f"epoch: {epoch}")
+    for step in range(max_steps):
+        t0 = time.time()
+
+        # evaluate on validation
+        if step % 100 == 0:
+            model.eval()
+            val_loader.reset()
+            with torch.no_grad():
+                val_loss_accum = 0.0
+                val_loss_steps = 20
+                for _ in range(val_loss_steps):
+                    x, y = val_loader.next_batch()
+                    x, y = x.to(device), y.to(device)
+                    with torch.autocast(device_type=device, dtype=torch.bfloat16):
+                        logits, loss = model(x, y)
+                    loss = loss / val_loss_steps
+                    val_loss_accum += loss.detach()
+            print(f"validation loss: {val_loss_accum.item():.4f}")
+            with open(log_file, "a") as f:
+                f.write(f"{epoch} {step} val {val_loss_accum.item():.4f}\n")
+            print(f"validation perplexity: {math.exp(val_loss_accum):.2f}")
+
+        if step % 1000 == 0:
+            checkpoint_path = checkpoint_dir / f"{model_run_name}_{epoch}_{step}.pt"
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "step": step,
+                    "config": model.config,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "val_loss": val_loss_accum.item(),
+                },
+                checkpoint_path,
+            )
+        model.train()
+        optimizer.zero_grad()
+
+        loss_accum = 0.0
+        for micro_step in range(grad_accum_steps):
+            # fetch batch
+            x, y = train_loader.next_batch()
+            x, y = x.to(device), y.to(device)
+            with torch.autocast(device_type=device, dtype=torch.bfloat16):
+                logits, loss = model(x, y)
+            loss = loss / grad_accum_steps
+            loss_accum += loss.detach()
+            loss.backward()
+        norm = torch.nn.utils.clip_grad_norm(model.parameters(), 1.0)
+        lr = get_lr(step)
+        for param_group in optimizer.param_groups:
+            param_group["lr"] = lr
+        optimizer.step()
+
+        torch.cuda.synchronize()  # sync the gpu to correctly measure elapsed time
+
+        t1 = time.time()
+        dt = t1 - t0  # time difference in seconds
+        tokens_processed = train_loader.B * train_loader.T * grad_accum_steps
+        tokens_per_sec = tokens_processed / dt
+        print(
+            f"step {step:5d} | loss: {loss_accum.item():.6f} | lr {lr:.4e} | norm: {norm:.4f} | dt: {dt * 1000:.2f}ms | tok/sec: {tokens_per_sec:.2f}"
+        )
         with open(log_file, "a") as f:
-            f.write(f"{step} val {val_loss_accum.item():.4f}\n")
-        print(f"validation perplexity: {math.exp(val_loss_accum):.2f}")
+            f.write(f"{epoch}{step} train {loss_accum.item():.6f}\n")
 
-    model.train()
-    optimizer.zero_grad()
+# Training finished, save the final model
+trained_models_dir = Path("trained_models")
+model_dir_name = Path(f"{model_run_name}_{loss_accum.item():.2f}")
 
-    loss_accum = 0.0
-    for micro_step in range(grad_accum_steps):
-        # fetch batch
-        x, y = train_loader.next_batch()
-        x, y = x.to(device), y.to(device)
-        with torch.autocast(device_type=device, dtype=torch.bfloat16):
-            logits, loss = model(x, y)
-        loss = loss / grad_accum_steps
-        loss_accum += loss.detach()
-        loss.backward()
-    norm = torch.nn.utils.clip_grad_norm(model.parameters(), 1.0)
-    lr = get_lr(step)
-    for param_group in optimizer.param_groups:
-        param_group["lr"] = lr
-    optimizer.step()
-
-    torch.cuda.synchronize()  # sync the gpu to correctly measure elapsed time
-
-    t1 = time.time()
-    dt = t1 - t0  # time difference in seconds
-    tokens_processed = train_loader.B * train_loader.T * grad_accum_steps
-    tokens_per_sec = tokens_processed / dt
-    print(
-        f"step {step:5d} | loss: {loss_accum.item():.6f} | lr {lr:.4e} | norm: {norm:.4f} | dt: {dt * 1000:.2f}ms | tok/sec: {tokens_per_sec:.2f}"
-    )
-    with open(log_file, "a") as f:
-        f.write(f"{step} train {loss_accum.item():.6f}\n")
+model_path = trained_models_dir / model_dir_name
+model_path.mkdir(parents=True, exist_ok=True)
+torch.save(model.state_dict(), model_path / "pytorch_model.bin")
