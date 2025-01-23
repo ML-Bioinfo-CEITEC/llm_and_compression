@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+from huggingface_hub import PyTorchModelHubMixin
 from torch.nn import functional as F
 
 # ----------------------------------------------
@@ -138,9 +139,10 @@ class GPTConfig:
     n_layer: int = 12
     n_head: int = 12
     n_embd: int = 768
+    model_type: str = "gpt2"
 
 
-class GPT(nn.Module):
+class GPT(nn.Module, PyTorchModelHubMixin):
     def __init__(self, config):
         super().__init__()
         self.config = config
@@ -302,12 +304,16 @@ class DataLoader:
         return x, y
 
 
+model_run_name = "gpt2_256"
+
 train_loader = DataLoader(B=B, T=T, split="train")
 
 val_loader = DataLoader(B=T, T=T, split="valid")
 
 torch.set_float32_matmul_precision("high")
 model = GPT(GPTConfig())
+
+# import code code.interact(local=locals())
 model.to(device)
 model = torch.compile(model)
 
@@ -317,7 +323,7 @@ optimizer = model.configure_optimizers(
 
 log_dir = "log"
 os.makedirs(log_dir, exist_ok=True)
-log_file = os.path.join(log_dir, "log.txt")
+log_file = os.path.join(log_dir, model_run_name + "_" + "log.txt")
 with open(log_file, "w") as f:  # open for writing to clear the file
     pass
 
@@ -346,8 +352,6 @@ def get_lr(it):
     return min_lr + coeff * (max_lr - min_lr)
 
 
-model_run_name = "gpt2_256"
-
 for epoch in range(num_epochs):
     print(f"epoch: {epoch}")
     for step in range(max_steps):
@@ -374,6 +378,7 @@ for epoch in range(num_epochs):
 
         if step > 0 and step % 600 == 0 or last_step:
             checkpoint_path = checkpoint_dir / f"{model_run_name}_{epoch}_{step}.pt"
+            # TODO: save lr scheduler and its parameters for proper resuming
             torch.save(
                 {
                     "epoch": epoch,
