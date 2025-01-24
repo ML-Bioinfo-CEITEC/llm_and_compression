@@ -304,18 +304,20 @@ class DataLoader:
         return x, y
 
 
-model_run_name = "gpt2_256"
+model_run_name = "test"
 
 train_loader = DataLoader(B=B, T=T, split="train")
 
 val_loader = DataLoader(B=T, T=T, split="valid")
 
 torch.set_float32_matmul_precision("high")
-model = GPT(GPTConfig())
+model_uncompiled = GPT(GPTConfig())
+
+model_uncompiled.to(device)
+model = torch.compile(model_uncompiled)
+
 
 # import code code.interact(local=locals())
-model.to(device)
-model = torch.compile(model)
 
 optimizer = model.configure_optimizers(
     weight_decay=0.1, learning_rate=6e-4, device_type=device
@@ -334,8 +336,10 @@ max_lr = 6e-4
 min_lr = max_lr * 0.1
 warmup_steps = 300
 
-max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
-num_epochs = 5
+# max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
+# num_epochs = 5
+max_steps = 10
+num_epochs = 1
 
 
 def get_lr(it):
@@ -422,9 +426,28 @@ for epoch in range(num_epochs):
             f.write(f"{epoch}{step} train {loss_accum.item():.6f}\n")
 
 # Training finished, save the final model
-trained_models_dir = Path("trained_models")
-model_dir_name = Path(f"{model_run_name}_{loss_accum.item():.2f}")
+# trained_models_dir = Path("trained_models")
+# model_dir_name = Path(f"{model_run_name}_{loss_accum.item():.2f}")
 
-model_path = trained_models_dir / model_dir_name
-model_path.mkdir(parents=True, exist_ok=True)
-torch.save(model.state_dict(), model_path / "pytorch_model.bin")
+# model_path = trained_models_dir / model_dir_name
+# model_path.mkdir(parents=True, exist_ok=True)
+# torch.save(model.state_dict(), model_path / "pytorch_model_compiled.bin")
+# torch.save(model_uncompiled.state_dict(), model_path / "pytorch_model.bin")
+
+
+model_uncompiled.save_pretrained("my-awesome-model")
+
+
+# import safetensors
+# from safetensors.torch import save_file
+
+# safetensors_path = "my-awesome-model/model.safetensors"
+# tensors = dict()
+# with safetensors.safe_open(safetensors_path, framework="pt") as f:
+#     for key in f.keys():
+#         tensors[key] = f.get_tensor(key)
+
+# save_file(tensors, safetensors_path, metadata={"format": "pt"})
+
+# model_uncompiled = model_uncompiled.from_pretrained("my-awesome-model")
+# model_uncompiled.push_to_hub("vojtam/my-awesome-model")
