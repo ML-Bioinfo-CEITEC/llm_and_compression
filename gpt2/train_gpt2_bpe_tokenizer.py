@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import fire
 from tokenizers import (
     Tokenizer,
     decoders,
@@ -11,9 +12,11 @@ from tokenizers import (
 
 
 def train_dna_gpt2_tokenizer(
-    train_files: list[Path],
     path_to_save: Path,
     vocab_size: int,
+    train_files: list[Path] | list[str] = [
+        Path("DNA_data") / "GRCh38.p14.fna.line.train"
+    ],
     special_tokens: list[str] = ["<|endoftext|>", "[PAD]"],
 ):
     tokenizer = Tokenizer(models.BPE())
@@ -25,6 +28,10 @@ def train_dna_gpt2_tokenizer(
     tokenizer.train(list(map(str, train_files)), trainer=trainer)
     tokenizer.post_processor = processors.ByteLevel(trim_offsets=False)
     tokenizer.decoder = decoders.ByteLevel()
+
+    # Set the padding token ID
+    tokenizer.pad_token = "[PAD]"
+    tokenizer.pad_token_id = tokenizer.token_to_id("[PAD]")
 
     test_seq = "ACGTTTGGAGCGTAGGTCCGTA"
     encoding = tokenizer.encode(test_seq)
@@ -42,6 +49,10 @@ train_filename = "GRCh38.p14.fna.line.train"
 val_file_path = data_dir / val_filename
 train_file_path = data_dir / val_filename
 
-train_dna_gpt2_tokenizer(
-    [train_file_path], Path("tokenizers/GRCh38.p14_tokenizer_8192.json"), 8192
-)
+# train_dna_gpt2_tokenizer(
+#     [train_file_path], Path("tokenizers/GRCh38.p14_tokenizer_8192.json"), 8192
+# )
+
+
+if __name__ == "__main__":
+    fire.Fire(train_dna_gpt2_tokenizer)
