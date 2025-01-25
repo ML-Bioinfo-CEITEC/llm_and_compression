@@ -4,8 +4,11 @@ import time
 from pathlib import Path
 
 import torch
-
+import wandb
 from model import GPT, DataLoader, GPTConfig
+
+# ----------------------------------------------
+
 
 # ----------------------------------------------
 
@@ -31,20 +34,19 @@ print(f"=> calculated gradient accumulation steps: {grad_accum_steps}")
 tokenizer_config_path = Path("./tokenizers/GRCh38.p14_tokenizer_256.json")
 
 
-model_run_name = "test"
+model_run_name = "gpt2_256"
 
 train_loader = DataLoader(B=B, T=T, split="train")
 
 val_loader = DataLoader(B=T, T=T, split="valid")
 
 torch.set_float32_matmul_precision("high")
-model_uncompiled = GPT(GPTConfig())
+config = GPTConfig()
+model_uncompiled = GPT(config)
 
 model_uncompiled.to(device)
 model = torch.compile(model_uncompiled)
 
-
-# import code code.interact(local=locals())
 
 optimizer = model.configure_optimizers(
     weight_decay=0.1, learning_rate=6e-4, device_type=device
@@ -63,10 +65,11 @@ max_lr = 6e-4
 min_lr = max_lr * 0.1
 warmup_steps = 300
 
-# max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
-# num_epochs = 5
-max_steps = 10
-num_epochs = 1
+max_steps = 1331  # 698084604 tokens / 2**19 is one epoch
+num_epochs = 7
+best_val_loss = 1e9
+
+wandb.init(project="gengpt2", name=model_run_name, config=config)
 
 
 def get_lr(it):
@@ -89,7 +92,7 @@ for epoch in range(num_epochs):
         t0 = time.time()
         last_step = step == max_steps - 1
         # evaluate on validation
-        if step % 100 == 0:
+        if step > 0 and step % 100 == 0:
             model.eval()
             val_loader.reset()
             with torch.no_grad():
@@ -102,10 +105,13 @@ for epoch in range(num_epochs):
                         logits, loss = model(x, y)
                     loss = loss / val_loss_steps
                     val_loss_accum += loss.detach()
-            print(f"validation loss: {val_loss_accum.item():.4f}")
+            val_loss = val_loss_accum.item()
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+            print(f"validation loss: {val_loss:.4f}")
             with open(log_file, "a") as f:
-                f.write(f"{epoch} {step} val {val_loss_accum.item():.4f}\n")
-            print(f"validation perplexity: {math.exp(val_loss_accum):.2f}")
+                f.write(f"{epoch} {step} val {val_loss:.4f}\n")
+            print(f"validation perplexity: {math.exp(val_loss):.2f}")
 
         if step > 0 and step % 600 == 0 or last_step:
             checkpoint_path = checkpoint_dir / f"{model_run_name}_{epoch}_{step}.pt"
@@ -114,13 +120,14 @@ for epoch in range(num_epochs):
                 {
                     "epoch": epoch,
                     "step": step,
-                    "config": model.config,
-                    "model_state_dict": model.state_dict(),
-                    "optimizer_state_dict": optimizer.state_dict(),
-                    "val_loss": val_loss_accum.item(),
+                    "config": model_uncompiled.config,
+                    "model": model_uncompiled.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "best_val_loss": best_val_loss,
                 },
                 checkpoint_path,
             )
+            print(f"checkpoint saved to {checkpoint_path}")
         model.train()
         optimizer.zero_grad()
 
@@ -151,30 +158,12 @@ for epoch in range(num_epochs):
         )
         with open(log_file, "a") as f:
             f.write(f"{epoch}{step} train {loss_accum.item():.6f}\n")
-
-# Training finished, save the final model
-# trained_models_dir = Path("trained_models")
-# model_dir_name = Path(f"{model_run_name}_{loss_accum.item():.2f}")
-
-# model_path = trained_models_dir / model_dir_name
-# model_path.mkdir(parents=True, exist_ok=True)
-# torch.save(model.state_dict(), model_path / "pytorch_model_compiled.bin")
-# torch.save(model_uncompiled.state_dict(), model_path / "pytorch_model.bin")
-
-
-model_uncompiled.save_pretrained("my-awesome-model")
-
-
-# import safetensors
-# from safetensors.torch import save_file
-
-# safetensors_path = "my-awesome-model/model.safetensors"
-# tensors = dict()
-# with safetensors.safe_open(safetensors_path, framework="pt") as f:
-#     for key in f.keys():
-#         tensors[key] = f.get_tensor(key)
-
-# save_file(tensors, safetensors_path, metadata={"format": "pt"})
-
-# model_uncompiled = model_uncompiled.from_pretrained("my-awesome-model")
-# model_uncompiled.push_to_hub("vojtam/my-awesome-model")
+        wandb.log(
+            {
+                "epoch": epoch,
+                "step": step * (epoch + 1),
+                "train/loss": loss_accum,
+                "best val/loss": best_val_loss,
+                "lr": lr,
+            }
+        )
