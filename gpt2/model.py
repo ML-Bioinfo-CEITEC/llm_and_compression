@@ -1,12 +1,15 @@
 import inspect
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn as nn
 from huggingface_hub import PyTorchModelHubMixin
 from torch.nn import functional as F
+
+VOCAB_SIZE = 1024
 
 
 class CausalSelfAttention(nn.Module):
@@ -130,7 +133,7 @@ class Block(nn.Module):
 @dataclass
 class GPTConfig:
     block_size: int = 1024
-    vocab_size: int = 256
+    vocab_size: int = VOCAB_SIZE
     n_layer: int = 12
     n_head: int = 12
     n_embd: int = 768
@@ -247,7 +250,7 @@ class DataLoader:
 
         assert split in {"train", "valid"}
 
-        data_root = "GRCh38.p14_token_shards"
+        data_root = Path("GRCh38.p14_token_shards") / f"{VOCAB_SIZE}"
         shards = os.listdir(data_root)
         shards = [s for s in shards if split in s]
         shards = sorted(shards)
