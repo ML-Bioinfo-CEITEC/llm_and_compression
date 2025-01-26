@@ -15,7 +15,7 @@ def train_dna_gpt2_tokenizer(
     path_to_save: Path,
     vocab_size: int,
     train_files: list[Path] | list[str] = [
-        Path("DNA_data") / "GRCh38.p14.fna.line.valid"
+        Path("DNA_data") / "GRCh38.p14.fna.line.train"
     ],
     special_tokens: list[str] = ["<|endoftext|>", "[PAD]"],
 ):
