@@ -7,10 +7,13 @@ from tokenizers import Tokenizer
 from tqdm import tqdm
 from transformers import GPT2TokenizerFast
 
-dir_to_save = Path("GRCh38.p14_token_shards")
+VOCAB_SIZE = 1024
+split = "valid"
+
+dir_to_save = Path("GRCh38.p14_token_shards") / f"{VOCAB_SIZE}"
 train_data_path = Path("DNA_data/GRCh38.p14.fna.line.train")
 valid_data_path = Path("DNA_data/GRCh38.p14.fna.line.valid")
-tokenizer_config_path = Path("./tokenizers/GRCh38.p14_tokenizer_256.json")
+tokenizer_config_path = Path(f"./tokenizers/GRCh38.p14_tokenizer_{VOCAB_SIZE}.json")
 
 os.makedirs(dir_to_save, exist_ok=True)
 
@@ -42,13 +45,16 @@ def write_datafile(filename, tokens_np):
 
 nprocs = max(1, os.cpu_count() // 2)
 
-all_text = read_doc_text(train_data_path)
+if split == "train":
+    all_text = read_doc_text(train_data_path)
+else:
+    all_text = read_doc_text(valid_data_path)
+
 text_chunk_size = 1000000
 text_chunks = [
     all_text[i : i + text_chunk_size] for i in range(0, len(all_text), text_chunk_size)
 ]
 print(f"total number of text chunks: {len(text_chunks)}")
-split = "train"
 
 with mp.Pool(nprocs) as pool:
     shard_index = 0
