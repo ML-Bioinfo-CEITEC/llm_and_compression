@@ -1,15 +1,18 @@
 import copy
 from collections import deque
-from typing import List, Deque
+from typing import Deque, List
+
 from tqdm import tqdm
 
-from arithmetic_encoder.LanguageModelAE import LanguageModelAE
+from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
+    LLMProbabilityModel,
+)
 
 
 class Coder:
     def __init__(
         self,
-        probability_model: "LanguageModelAE",
+        probability_model: "LLMProbabilityModel",
         state_bits: int = 64,
         reset_model_after_finish: bool = False,
     ):
@@ -49,7 +52,7 @@ class Coder:
         low = self.low
         self.low = low + symbol_frequency_low * new_range // total_frequency
         self.high = low + symbol_frequency_high * new_range // total_frequency - 1
-        
+
         # Check for shift condition: MSB bits of low and high are the same
         msb_bit = self.max_range >> 1
 
@@ -118,7 +121,11 @@ class Coder:
         # flip top bit to 0, move 1 to top, flip top 1 to zero, shift in 1 from right
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
-    def encode(self, data, static=False) -> List[int]:
+    def encode(self, static=False) -> List[int]:
+        if self.prob_model.input_ids:
+            data = self.prob_model.input_ids
+        else:
+            raise ValueError("input data not provided")
         for i, symbol in tqdm(enumerate(data), desc="Compressing..."):
             total_freq = self.prob_model.get_total(i)
             symbol_freq_low = self.prob_model.get_low(symbol, i)

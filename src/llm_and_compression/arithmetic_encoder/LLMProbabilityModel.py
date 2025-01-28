@@ -1,0 +1,241 @@
+from typing import Dict, List
+
+import numpy as np
+import torch
+from tqdm import tqdm
+
+
+class LLMProbabilityModel:
+    """model to be plugged into AECompressor"""
+
+    def __init__(self, model, tokenizer, device: str):
+        self.model = model
+        self.tokenizer = tokenizer
+        self.device = device
+        self.vocab_size = len(tokenizer.vocab)
+        self.symbols = list(range(self.vocab_size))
+        self.num_symbols = len(self.symbols)
+        self.freq: Dict[int, int] = {}
+        self.context = []
+        self.freq_total: int = 0
+        self.cdfs = None
+        self.input_ids = None
+
+    def get_total(self, cdf_index):
+        total = int(
+            self.cdfs[cdf_index][self.symbols[-1]]
+        )  # the last element of the cdf array will be the total
+        if total == 0:
+            raise ValueError(
+                "Sum of cdf is 0! The cdf has probably overflown the given type's precision"
+            )
+        return total
+
+    def get_low(self, symbol, cdf_index):
+        if symbol == 0:
+            return 0
+        return int(self.cdfs[cdf_index][symbol - 1])
+
+    def get_high(self, symbol, cdf_index):
+        return int(self.cdfs[cdf_index][symbol])
+
+    def update_table(self, symbol):
+        self.freq[symbol] = self.freq.get(symbol, 0) + 1
+
+    def reset_state(self):
+        self.context = []
+        self.freq_total: int = 0
+
+    def find_correct_interval(self, target: int, cdf_index):
+        symbols = self.symbols
+
+        left = 0
+        right = len(self.symbols) - 1
+        result = 0
+        while left <= right:
+            mid = (left + right) // 2
+            low = self.get_low(mid, cdf_index)
+            if low <= target:
+                result = mid
+                left = mid + 1
+            else:
+                right = mid - 1
+        return symbols[result]
+
+    @torch.no_grad()
+    def _next_token_cdf(self, input_ids: List[int]) -> Dict[int, float]:
+        """This function predicts probability distribution of the next token based on a list of previous tokens.
+
+        Parameters
+        ----------
+        input_ids : List[int]
+            List of token ids
+        device : str, optional
+            device to send the computations to, by default 'cuda'
+
+        Returns
+        -------
+        Dict[int, float]
+            dictionary specifying the probability distribution over token ids
+
+        Examples
+        --------
+        >>> from transformers import AutoTokenizer, AutoModelForCausalLM
+        >>> tokenizer = AutoTokenizer.from_pretrained("dnagpt/human_gpt2-v1")
+        >>> model = GPT2LMHeadModel.from_pretrained("dnagpt/human_gpt2-v1")
+        >>> dna = "AACGTAGCATCGGATCTATCTATCGACACTTGGTTATCGATCTACGAGCATCTCGTTAGC"
+        >>> input_ids = tokenizer.encode(dna, return_tensors='pt').tolist()[0]
+        >>> cdf = next_token_probs(input_ids)
+        """
+        input_tensor = torch.tensor(input_ids).unsqueeze(0).to(self.device)
+
+        outputs = self.model(input_tensor)
+        logits = outputs.logits[:, -1, :]
+        probs = torch.softmax(logits, dim=-1)
+        probs_array = probs.cpu().numpy()[0]
+        cdf = probs_array.cumsum()
+
+        return cdf
+
+    def _scale_cdf(self, cdf, scale_factor=50000):
+        scaled = np.round(cdf * scale_factor).astype(int)
+        if scaled[0] == 0:
+            scaled[0] = 1
+        for token, scaled_prob in enumerate(scaled):
+            if token > 0 and scaled[token - 1] >= scaled_prob:
+                scaled[token] = scaled[token - 1] + 1
+
+        # pdf = []
+        # for token, scaled_prob in enumerate(scaled):
+        #     if token == 0:
+        #         pdf.append(scaled_prob / scale_factor)
+        #     else:
+        #         pdf.append((scaled[token] - scaled[token - 1]) / scale_factor)
+        # print(sum(pdf))
+
+        return scaled
+
+    def _precompute_cdfs(
+        self,
+        token_ids,
+        scale_factor=50000,
+        max_context_len=50,
+    ):
+        contexts = [
+            token_ids[max(0, i - max_context_len) : i] for i in range(1, len(token_ids))
+        ]
+        start_cdf = self._scale_cdf(
+            np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum()
+        )
+
+        token_cdfs = [
+            self._next_token_cdf(context)
+            for context in tqdm(contexts, desc="token prediction: ")
+        ]
+        scaled_cdfs = [
+            self._scale_cdf(cdf, scale_factor)
+            for cdf in tqdm(token_cdfs, desc="scaling: ")
+        ]
+        # Stack the CDFs into a 2D numpy array
+        cdfs_result = np.vstack([start_cdf] + scaled_cdfs)
+
+        assert len(token_ids) == len(cdfs_result)
+        return cdfs_result
+
+    @torch.no_grad()
+    def _next_token_cdf_batch(self, ids_batch, attention_masks=None):
+        assert ids_batch is not None, "ids_batch cannot be None"
+        batch = torch.tensor(ids_batch).to(self.device)
+        masks = (
+            torch.tensor(attention_masks).to(self.device)
+            if attention_masks is not None
+            else None
+        )
+
+        outputs = self.model(batch, attention_mask=masks)
+
+        if masks is not None:
+            last_non_pad_indices = masks.sum(dim=1) - 1
+        else:
+            last_non_pad_indices = torch.tensor([len(seq) - 1 for seq in ids_batch]).to(
+                self.device
+            )
+
+        # Select logits for the last non-padded token of each sequence
+        batch_size, seq_len, vocab_size = outputs.logits.shape
+
+        logits = outputs.logits[torch.arange(batch_size), last_non_pad_indices]
+        probs = torch.softmax(logits, dim=-1)
+        probs_array = probs.cpu().numpy()
+        cdf = probs_array.cumsum(axis=1)
+
+        return cdf
+
+    def _tokenize(self, dna_seq):
+        return self.tokenizer.encode(dna_seq, return_tensors="pt").tolist()[0]
+
+    def compute_distributions(
+        self, dna_seq, scale_factor=50000, batch_size=32, max_context_len=50
+    ):
+        input_ids = self._tokenize(dna_seq)
+        self.input_ids = input_ids
+        self.cdfs = self._precompute_cdfs_batch(
+            input_ids, scale_factor, batch_size, max_context_len
+        )
+        return len(input_ids)
+
+    def _precompute_cdfs_batch(
+        self,
+        token_ids,
+        scale_factor=50000,
+        batch_size=32,
+        max_context_len=50,
+    ):
+        contexts = [
+            token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i]
+            for i in range(1, len(token_ids))
+        ]
+        # When we predict the first token, we don't have any previous context => the start cdf will be uniform
+        start_cdf = self._scale_cdf(
+            np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
+            scale_factor,
+        )
+
+        results = []
+
+        for i in tqdm(range(0, len(token_ids), batch_size)):
+            batch_contexts = contexts[i : i + batch_size]
+
+            if not batch_contexts:
+                continue
+
+            assert self.tokenizer.pad_token_id is not None, (
+                "Tokenizer has no padding token defined"
+            )
+            # Pad sequences in the batch
+            padded_contexts = [
+                context
+                + [self.tokenizer.pad_token_id] * (max_context_len - len(context))
+                for context in batch_contexts
+            ]
+            # prepare attention mask
+            attention_mask = [
+                [0 if token == self.tokenizer.pad_token_id else 1 for token in context]
+                for context in padded_contexts
+            ]
+            assert attention_mask is not None, "attention mask cannot be None"
+            assert padded_contexts is not None, "padded_contexts cannot be None"
+
+            batch_cdfs = self._next_token_cdf_batch(padded_contexts, attention_mask)
+            results.append(batch_cdfs)
+
+        stacked_cdfs = np.concatenate(results)
+        scaled_cdfs = np.apply_along_axis(
+            self._scale_cdf, 1, stacked_cdfs, scale_factor=scale_factor
+        )
+        stacked_cdfs = scaled_cdfs.reshape(-1, scaled_cdfs.shape[-1])
+        cdfs_result = np.insert(stacked_cdfs, 0, start_cdf, axis=0)
+        cdfs_result = cdfs_result.astype(
+            np.uint16
+        )  # casting to uint16 to save memory TODO changed this momentarily to 32 to try out the larger tokenizer (25000), with 16 bits it would overflow the 2^16 and compression would crash
+        return cdfs_result
