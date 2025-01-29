@@ -27,3 +27,7 @@ def compression_percentage(
         / (len(uncompresed) * np.log2(uncompressed_vocab_size))
     ) * 100
     return percentage
+
+
+def bits_per_base(compressed_size_bits, number_of_bases):
+    return compressed_size_bits / number_of_bases
