@@ -1,0 +1,42 @@
+---
+title: "LLM and Compression report"
+author: "Vojtěch Máčala"
+execute: 
+  cache: true
+format:
+  html:
+    css: styles.css
+    theme: sketchy
+    code-fold: true
+    page-layout: article
+    fontsize: 1.3em
+    lightbox: true
+    embed-resources: true
+    code-tools: true
+    code-block-bg: true
+    code-copy: hover
+    code-link: true
+    code-block-border-left: "#31BAE9"
+---
+
+> This will be a running report of the "want todos", "need todos", "doings", and "dones". Over time, I hope that I will go from many "todos" and few "dones" to lots of "dones" and few "todos".
+
+
+# 1) Tasks
+Zadani:
+Úkolem studenta či studentky by mělo být:
+
+1. Otestovat existující jazykové modely, ať už natrénované na přirozeném jazyku či genomických sekvencích (DNABERT, DNABERT-2)
+
+2. Stanovit jejich kompresní poměr na lidském genomu (případně dalších organismů) a porovnat je s běžnými modely komprese (gzip, 7zip).
+
+3. Dále by mohlo být zajímavé zjistit, za jakou část komprese může tokenizer a za jakou samotný jazykový model.
+
+4. Protože na rozdíl od přirozeného jazyka se bude komprese jednotlivých částí genomu velmi lišit, mohlo by být zajímavé vyrobit "mapu informačního obsahu" napříč lidským genomem.
+
+5. Bonusovým úkolem by pak bylo otestovat, jestli lze takovouto mapu využít k zlepšení tréningu jazykového modelu (informačně hutnější úseky trénovat vícekrát).
+
+
+## 1. Test existing language models trained on genomic sequences.
+
+[my GPT2 trained on GRCh38.p14 assembly ](https://huggingface.co/vojtam/gengpt2_1024) - [model code](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py)
