@@ -9,7 +9,7 @@ root_url = "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-60/fasta/ara
 n_chromosomes = 5
 
 
-def get_TAIR(dir_to_save: str):
+def get_TAIR(dir_to_save: str) -> None:
     dir_to_save: Path = Path(dir_to_save)
 
     (dir_to_save / "compressed").mkdir(exist_ok=True)

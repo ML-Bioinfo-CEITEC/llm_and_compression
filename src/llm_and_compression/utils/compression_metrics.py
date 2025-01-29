@@ -29,5 +29,5 @@ def compression_percentage(
     return percentage
 
 
-def bits_per_base(compressed_size_bits, number_of_bases):
+def bits_per_base(compressed_size_bits: int, number_of_bases: int) -> float:
     return compressed_size_bits / number_of_bases

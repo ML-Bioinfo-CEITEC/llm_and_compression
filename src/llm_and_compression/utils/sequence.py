@@ -3,7 +3,7 @@ from functools import reduce
 import numpy as np
 
 
-def save_array(arr, filename):
+def save_array(arr: np.array, filename: str) -> None:
     """
     Save a large numpy array to disk using memory mapping.
 
@@ -19,7 +19,7 @@ def save_array(arr, filename):
     del fp
 
 
-def np_search_sequence(a, seq, distance=1):
+def np_search_sequence(a, seq: str, distance: int = 1) -> int:
     return np.where(
         reduce(
             lambda a, b: a & b,

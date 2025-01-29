@@ -1,8 +1,10 @@
+from typing import Iterable
+
 import torch
 
 
 # https://en.wikipedia.org/wiki/Lempel%E2%80%93Ziv_complexity
-def LZcomplexity(sequence):
+def LZcomplexity(sequence: Iterable) -> float:
     complexity = 1
     prefix_length = 1
     length_component = 1

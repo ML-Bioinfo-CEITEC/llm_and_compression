@@ -36,7 +36,7 @@ def read_fasta(fasta_path: Path) -> str:
     return dna_seq, header[0]
 
 
-def get_model(hf_model_repo: str):
+def get_model(hf_model_repo: str) -> AutoModelForCausalLM:
     print("-> Getting the model")
     model = AutoModelForCausalLM.from_pretrained(hf_model_repo)
     model.eval()
@@ -44,7 +44,7 @@ def get_model(hf_model_repo: str):
     return model
 
 
-def get_tokenizer(hf_model_repo: str):
+def get_tokenizer(hf_model_repo: str) -> None:
     tokenizer = AutoTokenizer.from_pretrained(hf_model_repo)
 
     tokenizer.pad_token = "[PAD]"
@@ -68,7 +68,7 @@ def compress_fasta(
     run_name: str,
     method: str = "LLM",
     use_fasta_header: bool = False,
-):
+) -> None:
     dna_seq, header = read_fasta(Path(fasta_path))
     dna_seq = dna_seq
 

@@ -3,12 +3,15 @@ from typing import Dict, List
 import numpy as np
 import torch
 from tqdm import tqdm
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 class LLMProbabilityModel:
     """model to be plugged into AECompressor"""
 
-    def __init__(self, model, tokenizer, device: str):
+    def __init__(
+        self, model: AutoModelForCausalLM, tokenizer: AutoTokenizer, device: str
+    ):
         self.model = model
         self.tokenizer = tokenizer
         self.device = device
@@ -21,7 +24,7 @@ class LLMProbabilityModel:
         self.cdfs = None
         self.input_ids = None
 
-    def get_total(self, cdf_index):
+    def get_total(self, cdf_index: int):
         total = int(
             self.cdfs[cdf_index][self.symbols[-1]]
         )  # the last element of the cdf array will be the total
@@ -31,22 +34,22 @@ class LLMProbabilityModel:
             )
         return total
 
-    def get_low(self, symbol, cdf_index):
+    def get_low(self, symbol: int, cdf_index: int):
         if symbol == 0:
             return 0
         return int(self.cdfs[cdf_index][symbol - 1])
 
-    def get_high(self, symbol, cdf_index):
+    def get_high(self, symbol: int, cdf_index: int):
         return int(self.cdfs[cdf_index][symbol])
 
-    def update_table(self, symbol):
+    def update_table(self, symbol: int):
         self.freq[symbol] = self.freq.get(symbol, 0) + 1
 
     def reset_state(self):
         self.context = []
         self.freq_total: int = 0
 
-    def find_correct_interval(self, target: int, cdf_index):
+    def find_correct_interval(self, target: int, cdf_index: int):
         symbols = self.symbols
 
         left = 0
@@ -171,11 +174,15 @@ class LLMProbabilityModel:
 
         return cdf
 
-    def _tokenize(self, dna_seq):
+    def _tokenize(self, dna_seq: str):
         return self.tokenizer.encode(dna_seq, return_tensors="pt").tolist()[0]
 
     def compute_distributions(
-        self, dna_seq, scale_factor=50000, batch_size=32, max_context_len=50
+        self,
+        dna_seq: str,
+        scale_factor: int = 50000,
+        batch_size: int = 32,
+        max_context_len: int = 50,
     ):
         input_ids = self._tokenize(dna_seq)
         self.input_ids = input_ids
@@ -187,9 +194,9 @@ class LLMProbabilityModel:
     def _precompute_cdfs_batch(
         self,
         token_ids,
-        scale_factor=50000,
-        batch_size=32,
-        max_context_len=50,
+        scale_factor: int = 50000,
+        batch_size: int = 32,
+        max_context_len: int = 50,
     ):
         contexts = [
             token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i]
