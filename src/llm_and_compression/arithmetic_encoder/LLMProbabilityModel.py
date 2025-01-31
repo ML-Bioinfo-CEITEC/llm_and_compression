@@ -6,6 +6,12 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
+def memory_usage():
+    print(f"Allocated: {torch.cuda.memory_allocated() / 1e6:.2f} MB")
+    print(f"Reserved: {torch.cuda.memory_reserved() / 1e6:.2f} MB")
+    print(torch.cuda.memory_summary())
+
+
 class LLMProbabilityModel:
     """model to be plugged into AECompressor"""
 
@@ -154,13 +160,14 @@ class LLMProbabilityModel:
         mask = diff == 0
         adjustments = np.cumsum(mask)
         result = scaled + adjustments
+        result = np.uint16(result)
 
         assert self.is_strictly_increasing(result), (
             "CDF needs to be strictly increasing"
         )
         return result
 
-    def _scale_cdf(self, cdf, scale_factor=50000):
+    def _scale_cdf(self, cdf, scale_factor=35000):
         scaled = np.round(cdf * scale_factor).astype(int)
         if scaled[0] == 0:
             scaled[0] = 1
@@ -181,7 +188,7 @@ class LLMProbabilityModel:
     def _precompute_cdfs(
         self,
         token_ids,
-        scale_factor=50000,
+        scale_factor=35000,
         max_context_len=50,
     ):
         contexts = [
@@ -208,14 +215,15 @@ class LLMProbabilityModel:
     @torch.no_grad()
     def _next_token_cdf_batch(self, ids_batch, attention_masks=None):
         assert ids_batch is not None, "ids_batch cannot be None"
-        batch = torch.tensor(ids_batch).to(self.device)
+        batch = torch.tensor(ids_batch).to(self.device).int()
         masks = (
-            torch.tensor(attention_masks).to(self.device)
+            torch.tensor(attention_masks, dtype=torch.uint8, device=self.device)
             if attention_masks is not None
             else None
         )
 
-        outputs = self.model(batch, attention_mask=masks)
+        with torch.autocast(device_type=self.device, dtype=torch.bfloat16):
+            outputs = self.model(batch, attention_mask=masks)
 
         if masks is not None:
             last_non_pad_indices = masks.sum(dim=1) - 1
@@ -224,13 +232,23 @@ class LLMProbabilityModel:
                 self.device
             )
 
+        del batch
+        if masks is not None:
+            del masks
+        torch.cuda.empty_cache()
+
         # Select logits for the last non-padded token of each sequence
         batch_size, seq_len, vocab_size = outputs.logits.shape
 
-        logits = outputs.logits[torch.arange(batch_size), last_non_pad_indices]
+        logits = outputs.logits[torch.arange(batch_size), last_non_pad_indices].to(
+            dtype=torch.float16
+        )
         probs = torch.softmax(logits, dim=-1)
         probs_array = probs.cpu().numpy()
         cdf = probs_array.cumsum(axis=1)
+
+        del outputs, logits, probs
+        torch.cuda.empty_cache()
 
         return cdf
 
@@ -240,7 +258,7 @@ class LLMProbabilityModel:
     def compute_distributions(
         self,
         dna_seq: str,
-        scale_factor: int = 50000,
+        scale_factor: int = 35000,
         batch_size: int = 32,
         max_context_len: int = 50,
     ):
@@ -254,7 +272,7 @@ class LLMProbabilityModel:
     def _precompute_cdfs_batch(
         self,
         token_ids,
-        scale_factor: int = 50000,
+        scale_factor: int = 35000,
         batch_size: int = 32,
         max_context_len: int = 50,
     ):
@@ -268,8 +286,7 @@ class LLMProbabilityModel:
             scale_factor,
         )
 
-        results = []
-
+        results = [start_cdf]
         for i in tqdm(range(0, len(token_ids), batch_size)):
             batch_contexts = contexts[i : i + batch_size]
 
@@ -294,17 +311,16 @@ class LLMProbabilityModel:
             assert padded_contexts is not None, "padded_contexts cannot be None"
 
             batch_cdfs = self._next_token_cdf_batch(padded_contexts, attention_mask)
-            results.append(batch_cdfs)
+            scaled_cdfs = np.apply_along_axis(
+                self._scale_fix_cdf,
+                1,
+                batch_cdfs,
+                scale_factor=scale_factor,
+            )
+            results.extend(scaled_cdfs)
 
-        stacked_cdfs = np.concatenate(results)
-        # np.save("stacked_cdfs.npy", stacked_cdfs)
-        scaled_cdfs = np.apply_along_axis(
-            self._scale_fix_cdf, 1, stacked_cdfs, scale_factor=scale_factor
-        )
-        # np.save("scaled_cdfs.npy", scaled_cdfs)
-        stacked_cdfs = scaled_cdfs.reshape(-1, scaled_cdfs.shape[-1])
-        cdfs_result = np.insert(stacked_cdfs, 0, start_cdf, axis=0)
-        cdfs_result = cdfs_result.astype(
-            np.uint16
-        )  # casting to uint16 to save memory TODO changed this momentarily to 32 to try out the larger tokenizer (25000), with 16 bits it would overflow the 2^16 and compression would crash
+            del batch_cdfs, scaled_cdfs
+            torch.cuda.empty_cache()
+
+        cdfs_result = np.array(results, dtype=np.uint16)
         return cdfs_result

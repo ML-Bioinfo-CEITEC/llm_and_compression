@@ -18,6 +18,7 @@ from llm_and_compression.utils.compression_metrics import (
 from llm_and_compression.utils.sequence_complexity import seq_complexity
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+torch.set_float32_matmul_precision("high")
 
 
 def read_fasta(fasta_path: Path) -> str:
@@ -30,8 +31,7 @@ def read_fasta(fasta_path: Path) -> str:
             if line.startswith(">"):
                 header.append(line)
             else:
-                dna.append(re.sub("[^ACTG]", "", line))
-    assert len(header) == 1, "there should be only one header per file"
+                dna.append(re.sub("[^ACTG]", "", line.upper()))
     dna_seq = "".join(dna)
     return dna_seq, header[0]
 
@@ -41,6 +41,7 @@ def get_model(hf_model_repo: str) -> AutoModelForCausalLM:
     model = AutoModelForCausalLM.from_pretrained(hf_model_repo)
     model.eval()
     model = model.to(DEVICE)
+    model = torch.compile(model, mode="max-autotune")
     return model
 
 
@@ -70,7 +71,7 @@ def compress_fasta(
     use_fasta_header: bool = False,
 ) -> None:
     dna_seq, header = read_fasta(Path(fasta_path))
-    dna_seq = dna_seq
+    # dna_seq = dna_seq[:500000]
 
     if method == "LLM":
         model = get_model(hf_model_repo)
@@ -78,7 +79,7 @@ def compress_fasta(
 
         llm_prob_model = LLMProbabilityModel(model, tokenizer, DEVICE)
         print("-> tokenizing the sequence and computing the distributions")
-        uncompressed_len = llm_prob_model.compute_distributions(dna_seq, 35000)
+        uncompressed_len = llm_prob_model.compute_distributions(dna_seq, 35000, 1024)
 
         coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
 
