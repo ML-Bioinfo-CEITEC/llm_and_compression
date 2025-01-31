@@ -168,13 +168,13 @@ class LLMProbabilityModel:
             if token > 0 and scaled[token - 1] >= scaled_prob:
                 scaled[token] = scaled[token - 1] + 1
 
-        pdf = []
-        for token, scaled_prob in enumerate(scaled):
-            if token == 0:
-                pdf.append(scaled_prob / scale_factor)
-            else:
-                pdf.append((scaled[token] - scaled[token - 1]) / scale_factor)
-        print(sum(pdf))
+        # pdf = []
+        # for token, scaled_prob in enumerate(scaled):
+        #     if token == 0:
+        #         pdf.append(scaled_prob / scale_factor)
+        #     else:
+        #         pdf.append((scaled[token] - scaled[token - 1]) / scale_factor)
+        # print(sum(pdf))
 
         return scaled
 
@@ -263,7 +263,7 @@ class LLMProbabilityModel:
             for i in range(1, len(token_ids))
         ]
         # When we predict the first token, we don't have any previous context => the start cdf will be uniform
-        start_cdf = self._scale_cdf(
+        start_cdf = self._scale_fix_cdf(
             np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
             scale_factor,
         )

@@ -15,7 +15,7 @@ from llm_and_compression.utils.compression_metrics import (
     bits_per_base,
     compression_percentage,
 )
-from llm_and_compression.utils.sequence_complexity import LZcomplexity, seq_complexity
+from llm_and_compression.utils.sequence_complexity import seq_complexity
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -92,7 +92,6 @@ def compress_fasta(
         bpb = bits_per_base(len(compressed), len(dna_seq))
 
         complexity = seq_complexity(dna_seq)
-        LZ_comp = LZcomplexity(dna_seq)
 
         run_df = pl.DataFrame(
             {
@@ -105,7 +104,6 @@ def compress_fasta(
                 "len_raw": len(dna_seq),
                 "n_tokens": uncompressed_len,
                 "seq_complexity": complexity,
-                "LZ_complexity": LZ_comp,
                 "bpb": bpb,
                 "compression_percentage": comp_percentage,
             }
