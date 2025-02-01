@@ -72,7 +72,7 @@ def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
     compressed_size_bits = len(compressed) * 8
 
     print("-> computing statistics")
-    comp_percentage = compression_percentage(compressed_size_bits, len(dna_seq))
+    comp_percentage = compression_percentage(compressed_size_bits, dna_seq)
     bpb = bits_per_base(compressed_size_bits, len(dna_seq))
     complexity = seq_complexity(dna_seq)
 
