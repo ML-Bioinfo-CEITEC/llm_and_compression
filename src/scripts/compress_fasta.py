@@ -62,56 +62,79 @@ def write_stats(stats_df: pl.DataFrame, output_path: Path):
             stats_df.write_csv(file, include_header=True)
 
 
-def compress_fasta(
-    fasta_path: str,
-    hf_model_repo: str,
+def compress_gzip(dna_seq, output_table_path: str | Path, run_name: str):
+    raise NotImplementedError()
+
+
+def compress_LLM(
+    dna_seq: str,
     output_table_path: str | Path,
     run_name: str,
+    hf_model_repo: str,
+):
+    model = get_model(hf_model_repo)
+    tokenizer = get_tokenizer(hf_model_repo)
+
+    llm_prob_model = LLMProbabilityModel(model, tokenizer, DEVICE)
+    print("-> tokenizing the sequence and computing the distributions")
+    uncompressed_len = llm_prob_model.compute_distributions(dna_seq, 35000, 1024)
+
+    coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
+
+    print("-> Encoding the sequence")
+    compressed = coder.encode()
+    decompressed = coder.decode(compressed, uncompressed_len)
+
+    assert llm_prob_model.input_ids == decompressed
+    print("-> computing statistics")
+    comp_percentage = compression_percentage(compressed, dna_seq)
+    bpb = bits_per_base(len(compressed), len(dna_seq))
+
+    complexity = seq_complexity(dna_seq)
+
+    run_df = pl.DataFrame(
+        {
+            "name": run_name,
+            "timestamp": dt.datetime.now(),
+            "method": "LLM",
+            "model": hf_model_repo,
+            "len_raw": len(dna_seq),
+            "n_tokens": uncompressed_len,
+            "seq_complexity": complexity,
+            "bpb": bpb,
+            "compression_percentage": comp_percentage,
+        }
+    )
+
+    print(f"-> writing encoding statistics into {output_table_path}")
+    write_stats(run_df, Path(output_table_path))
+
+
+def compress_fasta(
+    fasta_path: str,
+    output_table_path: str | Path,
+    run_name: str | None = None,
     method: str = "LLM",
     use_fasta_header: bool = False,
+    hf_model_repo: str | None = None,
 ) -> None:
     dna_seq, header = read_fasta(Path(fasta_path))
     # dna_seq = dna_seq[:500000]
 
+    if use_fasta_header or run_name is None:
+        name = header.replace(" ", "_")
+    else:
+        name = run_name
+
     if method == "LLM":
-        model = get_model(hf_model_repo)
-        tokenizer = get_tokenizer(hf_model_repo)
+        if not hf_model_repo:
+            raise ValueError(
+                "no huggingface repo string was supplied. For compression with LLM, HF model is needed"
+            )
 
-        llm_prob_model = LLMProbabilityModel(model, tokenizer, DEVICE)
-        print("-> tokenizing the sequence and computing the distributions")
-        uncompressed_len = llm_prob_model.compute_distributions(dna_seq, 35000, 1024)
-
-        coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
-
-        print("-> Encoding the sequence")
-        compressed = coder.encode()
-        decompressed = coder.decode(compressed, uncompressed_len)
-
-        assert llm_prob_model.input_ids == decompressed
-        print("-> computing statistics")
-        comp_percentage = compression_percentage(compressed, dna_seq)
-        bpb = bits_per_base(len(compressed), len(dna_seq))
-
-        complexity = seq_complexity(dna_seq)
-
-        run_df = pl.DataFrame(
-            {
-                "name": run_name
-                if run_name is not None and not use_fasta_header
-                else header.replace(" ", "_"),
-                "timestamp": dt.datetime.now(),
-                "method": method,
-                "model": hf_model_repo if method == "LLM" else method,
-                "len_raw": len(dna_seq),
-                "n_tokens": uncompressed_len,
-                "seq_complexity": complexity,
-                "bpb": bpb,
-                "compression_percentage": comp_percentage,
-            }
-        )
-
-        print(f"-> writing encoding statistics into {output_table_path}")
-        write_stats(run_df, Path(output_table_path))
+        compress_LLM(dna_seq, output_table_path, name, hf_model_repo)
+    elif method == "gzip":
+        compress_gzip()
 
 
 if __name__ == "__main__":
