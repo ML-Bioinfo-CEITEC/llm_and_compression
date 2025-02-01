@@ -1,4 +1,5 @@
 import datetime as dt
+import gzip
 import re
 from pathlib import Path
 
@@ -62,8 +63,34 @@ def write_stats(stats_df: pl.DataFrame, output_path: Path):
             stats_df.write_csv(file, include_header=True)
 
 
-def compress_gzip(dna_seq, output_table_path: str | Path, run_name: str):
-    raise NotImplementedError()
+def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
+    dna_seq_bytes = dna_seq.encode("ascii")
+
+    print("-> Compressing the sequence")
+    compressed = gzip.compress(dna_seq_bytes)  # compressed bytes
+
+    compressed_size_bits = len(compressed) * 8
+
+    print("-> computing statistics")
+    comp_percentage = compression_percentage(compressed_size_bits, len(dna_seq))
+    bpb = bits_per_base(compressed_size_bits, len(dna_seq))
+    complexity = seq_complexity(dna_seq)
+
+    run_df = pl.DataFrame(
+        {
+            "name": run_name,
+            "timestamp": dt.datetime.now(),
+            "method": "gzip",
+            "model": "gzip",
+            "len_raw": len(dna_seq),
+            "n_tokens": 0,
+            "seq_complexity": complexity,
+            "bpb": bpb,
+            "compression_percentage": comp_percentage,
+        }
+    )
+    print(f"-> writing encoding statistics into {output_table_path}")
+    write_stats(run_df, Path(output_table_path))
 
 
 def compress_LLM(
@@ -87,7 +114,7 @@ def compress_LLM(
 
     assert llm_prob_model.input_ids == decompressed
     print("-> computing statistics")
-    comp_percentage = compression_percentage(compressed, dna_seq)
+    comp_percentage = compression_percentage(len(compressed), dna_seq)
     bpb = bits_per_base(len(compressed), len(dna_seq))
 
     complexity = seq_complexity(dna_seq)
@@ -134,7 +161,7 @@ def compress_fasta(
 
         compress_LLM(dna_seq, output_table_path, name, hf_model_repo)
     elif method == "gzip":
-        compress_gzip()
+        compress_gzip(dna_seq, output_table_path, name)
 
 
 if __name__ == "__main__":
