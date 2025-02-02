@@ -1,5 +1,6 @@
 from typing import Iterable
 
+import numpy as np
 import torch
 
 
@@ -54,3 +55,15 @@ def seq_complexity(dna_seq: str) -> float:
         .item()
     )
     return result
+
+
+def seq_entropy(seq):
+    occurences = dict()
+    for item in seq:
+        occurences[item] = occurences.get(item, 0) + 1
+
+    size = len(seq)
+    probs = np.array(list(occurences.values())) / size
+    H = -np.sum(probs * np.log2(probs))
+
+    return H
