@@ -1,4 +1,5 @@
 import numpy as np
+from transformers import AutoTokenizer, GPT2TokenizerFast
 
 
 def compression_percentage(
@@ -29,3 +30,17 @@ def compression_percentage(
 
 def bits_per_base(compressed_size_bits: int, number_of_bases: int) -> float:
     return compressed_size_bits / number_of_bases
+
+
+def bytes_per_token(
+    tokenizer: GPT2TokenizerFast | AutoTokenizer, dna_seq: str
+) -> float:
+    """
+    bytes per token is calculated by dividing the number of UTF-8 bytes by the number of tokens produced by the tokenizer on a given text.
+    """
+    tokens = tokenizer.encode(dna_seq, return_tensors="pt").tolist()[0]
+    num_tokens = len(tokens)
+    num_seq_bytes = len(
+        dna_seq.encode("utf-8")
+    )  # since {A, C, G, T} are ascii characters, each base / letter is guaranteed to be a single byte
+    return num_seq_bytes / num_tokens
