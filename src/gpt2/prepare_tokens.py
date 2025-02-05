@@ -8,11 +8,11 @@ from tqdm import tqdm
 from transformers import GPT2TokenizerFast
 
 VOCAB_SIZE = 1024
-split = "valid"
+split = "validation"
 
 dir_to_save = Path("GRCh38.p14_token_shards") / f"{VOCAB_SIZE}"
 train_data_path = Path("DNA_data/GRCh38.p14.fna.line.train")
-valid_data_path = Path("DNA_data/GRCh38.p14.fna.line.valid")
+validation_data_path = Path("DNA_data/GRCh38.p14.fna.line.validation")
 tokenizer_config_path = Path(f"./tokenizers/GRCh38.p14_tokenizer_{VOCAB_SIZE}.json")
 
 os.makedirs(dir_to_save, exist_ok=True)
@@ -48,7 +48,7 @@ nprocs = max(1, os.cpu_count() // 2)
 if split == "train":
     all_text = read_doc_text(train_data_path)
 else:
-    all_text = read_doc_text(valid_data_path)
+    all_text = read_doc_text(validation_data_path)
 
 text_chunk_size = 1000000
 text_chunks = [

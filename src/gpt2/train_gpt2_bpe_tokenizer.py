@@ -14,7 +14,7 @@ from tokenizers import (
 def train_dna_gpt2_tokenizer(
     path_to_save: Path,
     vocab_size: int,
-    train_files: list[Path] | list[str] = [
+    train_files: str | list[Path] | list[str] = [
         Path("DNA_data") / "GRCh38.p14.fna.line.train"
     ],
     special_tokens: list[str] = ["<|endoftext|>", "[PAD]"],
@@ -25,7 +25,12 @@ def train_dna_gpt2_tokenizer(
     )
 
     trainer = trainers.BpeTrainer(vocab_size=vocab_size, special_tokens=special_tokens)
-    tokenizer.train(list(map(str, train_files)), trainer=trainer)
+
+    print(Path(train_files).exists())
+    if isinstance(train_files, str):
+        tokenizer.train([train_files], trainer=trainer)
+    else:
+        tokenizer.train(list(map(str, train_files)), trainer=trainer)
     tokenizer.post_processor = processors.ByteLevel(trim_offsets=False)
     tokenizer.decoder = decoders.ByteLevel()
 
