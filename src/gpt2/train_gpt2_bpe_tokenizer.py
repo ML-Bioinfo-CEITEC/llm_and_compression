@@ -43,17 +43,5 @@ def train_dna_gpt2_tokenizer(
     return tokenizer
 
 
-data_dir = Path("DNA_data")
-val_filename = "GRCh38.p14.fna.line.valid"
-train_filename = "GRCh38.p14.fna.line.train"
-
-val_file_path = data_dir / val_filename
-train_file_path = data_dir / val_filename
-
-# train_dna_gpt2_tokenizer(
-#     [train_file_path], Path("tokenizers/GRCh38.p14_tokenizer_8192.json"), 8192
-# )
-
-
 if __name__ == "__main__":
     fire.Fire(train_dna_gpt2_tokenizer)
