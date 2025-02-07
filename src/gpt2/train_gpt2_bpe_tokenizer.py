@@ -10,13 +10,17 @@ from tokenizers import (
     trainers,
 )
 
+"""
+This is how I run the script (putting this here in case I forget how to pass list of arguments to Fire)
+
+uv run train_gpt2_bpe_tokenizer.py --path_to_save tokenizers/DNABERT2_data_tokenizer_1024.json --vocab_size 1024 --train_files "['DNA_data/dnabert_data/parts/train_00.txt','DNA_data/dnabert_data/parts/train_01.txt']"
+"""
+
 
 def train_dna_gpt2_tokenizer(
     path_to_save: Path,
     vocab_size: int,
-    train_files: str | list[Path] | list[str] = [
-        Path("DNA_data") / "GRCh38.p14.fna.line.train"
-    ],
+    train_files: list[str],
     special_tokens: list[str] = ["<|endoftext|>", "[PAD]"],
 ):
     tokenizer = Tokenizer(models.BPE())
@@ -26,11 +30,11 @@ def train_dna_gpt2_tokenizer(
 
     trainer = trainers.BpeTrainer(vocab_size=vocab_size, special_tokens=special_tokens)
 
-    print(Path(train_files).exists())
-    if isinstance(train_files, str):
-        tokenizer.train([train_files], trainer=trainer)
-    else:
-        tokenizer.train(list(map(str, train_files)), trainer=trainer)
+    print(f"Checking if files exist: {[Path(file).exists() for file in train_files]}")
+    print(f"Train files: {train_files}")
+    print(f"Number of train files: {len(train_files)}")
+
+    tokenizer.train(list(map(str, train_files)), trainer=trainer)
     tokenizer.post_processor = processors.ByteLevel(trim_offsets=False)
     tokenizer.decoder = decoders.ByteLevel()
 
