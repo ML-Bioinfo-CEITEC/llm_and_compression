@@ -16,7 +16,7 @@ from llm_and_compression.utils.compression_metrics import (
     bits_per_base,
     compression_percentage,
 )
-from llm_and_compression.utils.sequence_complexity import seq_complexity
+from llm_and_compression.utils.sequence_complexity import seq_complexity, seq_entropy
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
@@ -75,6 +75,7 @@ def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
     comp_percentage = compression_percentage(compressed_size_bits, dna_seq)
     bpb = bits_per_base(compressed_size_bits, len(dna_seq))
     complexity = seq_complexity(dna_seq)
+    entropy = seq_entropy(dna_seq)
 
     run_df = pl.DataFrame(
         {
@@ -116,6 +117,7 @@ def compress_LLM(
     print("-> computing statistics")
     comp_percentage = compression_percentage(len(compressed), dna_seq)
     bpb = bits_per_base(len(compressed), len(dna_seq))
+    entropy = seq_entropy(dna_seq)
 
     complexity = seq_complexity(dna_seq)
 
