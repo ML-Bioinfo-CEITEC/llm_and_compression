@@ -13,7 +13,7 @@ from tokenizers import (
 """
 This is how I run the script (putting this here in case I forget how to pass list of arguments to Fire)
 
-uv run train_gpt2_bpe_tokenizer.py --path_to_save tokenizers/DNABERT2_data_tokenizer_1024.json --vocab_size 1024 --train_files "['DNA_data/dnabert_data/parts/train_00.txt','DNA_data/dnabert_data/parts/train_01.txt']"
+uv run train_dna_bpe.py --path_to_save tokenizers/DNABERT2_data_tokenizer_1024.json --vocab_size 1024 --train_files "['DNA_data/dnabert_data/parts/train_00.txt','DNA_data/dnabert_data/parts/train_01.txt']"
 """
 
 

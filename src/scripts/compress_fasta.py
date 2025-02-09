@@ -86,6 +86,7 @@ def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
             "len_raw": len(dna_seq),
             "n_tokens": 0,
             "seq_complexity": complexity,
+            "seq_entropy": entropy,
             "bpb": bpb,
             "compression_percentage": comp_percentage,
         }
@@ -130,6 +131,7 @@ def compress_LLM(
             "len_raw": len(dna_seq),
             "n_tokens": uncompressed_len,
             "seq_complexity": complexity,
+            "seq_entropy": entropy,
             "bpb": bpb,
             "compression_percentage": comp_percentage,
         }
