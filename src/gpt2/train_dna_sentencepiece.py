@@ -17,7 +17,7 @@ uv run train_dna_sentencepiece.py --path_to_save tokenizers/dna_sp_tokenizer_102
 
 
 def convert_sentencepiece_to_tokenizers(
-    sp_model_path: Path, path_to_save: Path, hf_repo: str | None
+    sp_model_path: str, path_to_save: str, hf_repo: str | None
 ):
     extractor = SentencePieceExtractor(sp_model_path)
     vocab, merges = extractor.extract()
@@ -27,21 +27,27 @@ def convert_sentencepiece_to_tokenizers(
 
     gpt2_conv = GPT2Converter(old_tokenizer)
     converted_tokenizer = gpt2_conv.converted(vocab, merges)
+    converted_tokenizer.add_special_tokens(["<unk>", "<|endoftext|>", "[PAD]"])
     converted_tokenizer.save(path_to_save)
 
     if hf_repo:
         if not api.repo_exists(hf_repo):
             try:
+                print("Creating HuggingFace repository")
                 api.create_repo(hf_repo, repo_type="model")
             except Exception as e:
                 raise RuntimeError(f"Failed to create repository: {e}")
         try:
+            print(
+                f"uploading file {path_to_save} as tokenizer.json to the repo: {hf_repo}"
+            )
             api.upload_file(
                 path_or_fileobj=path_to_save,
                 repo_id=hf_repo,
+                path_in_repo="tokenizer.json",
             )
         except Exception as e:
-            raise RuntimeError(f"Failed to upload {path_to_save.name}: {e}")
+            raise RuntimeError(f"Failed to upload {path_to_save}: {e}")
 
 
 def train_dna_sentencepiece_tokenizer(

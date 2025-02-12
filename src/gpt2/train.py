@@ -5,7 +5,8 @@ from pathlib import Path
 
 import torch
 import wandb
-from model import GPT, DataLoader, GPTConfig
+
+from gpt2.model import GPT, DataLoader, GPTConfig
 
 # ----------------------------------------------
 
