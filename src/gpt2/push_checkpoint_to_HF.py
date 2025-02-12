@@ -5,8 +5,9 @@ import fire
 import safetensors
 import torch
 from huggingface_hub import HfApi
-from model import GPT, GPTConfig
 from safetensors.torch import save_file
+
+from gpt2.model import GPT, GPTConfig
 
 api = HfApi()
 
