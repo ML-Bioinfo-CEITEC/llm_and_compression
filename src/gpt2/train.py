@@ -13,7 +13,7 @@ from gpt2.model import GPT, DataLoader, GPTConfig
 
 # ----------------------------------------------
 
-VOCAB_SIZE = 1024
+VOCAB_SIZE = 512
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"using device: {device}")
@@ -36,11 +36,11 @@ print(f"=> calculated gradient accumulation steps: {grad_accum_steps}")
 tokenizer_config_path = Path(f"./tokenizers/GRCh38.p14_tokenizer_{VOCAB_SIZE}.json")
 
 
-model_run_name = f"gpt2_{VOCAB_SIZE}_medium"
+model_run_name = f"DNAGPT2_{VOCAB_SIZE}_small"
 
 train_loader = DataLoader(B=B, T=T, split="train")
 
-val_loader = DataLoader(B=T, T=T, split="valid")
+val_loader = DataLoader(B=T, T=T, split="val")
 
 torch.set_float32_matmul_precision("high")
 config = GPTConfig()
@@ -71,7 +71,7 @@ max_steps = 1226  # 643017830 tokens / 2**19 is one epoch
 num_epochs = 10
 best_val_loss = 1e9
 
-wandb.init(project="gengpt2", name=model_run_name, config=config)
+wandb.init(project="DNAGPT2", name=model_run_name, config=config)
 
 
 def get_lr(it):
