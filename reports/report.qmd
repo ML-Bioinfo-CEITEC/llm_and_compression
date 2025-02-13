@@ -40,3 +40,39 @@ Zadani:
 ## 1. Test existing language models trained on genomic sequences.
 
 [my GPT2 trained on GRCh38.p14 assembly ](https://huggingface.co/vojtam/gengpt2_1024) - [model code](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py)
+
+```{r}
+#| results: asis
+
+library(tidyverse)
+library(glue)
+
+df <- tibble(authors = words[1:3], year = 2012:2014, title = words[4:6], abstract = words[7:9])
+
+add_lit_entry <- 
+  function(data) {
+    glue('<span>{data$authors}.  {data$year}. {data$title}.</span>
+    <a data-bs-toggle="collapse" data-bs-target="#collapse{data$title}" aria-expanded="false" aria-controls="collapseExample">
+  Show Abstract
+</a> 
+<div class="collapse" id="collapse{data$title}">
+  <div class="card card-body">
+    {data$abstract}
+  </div>
+</div><br>') |> print()
+  }
+
+df |> 
+  split(1:nrow(df)) |> 
+  walk(add_lit_entry)
+```
+
+<div class="collapsible-box" data-bs-toggle="collapse" data-bs-target="#collapseExample" aria-expanded="false" aria-controls="collapseExample">
+  <h2>DNAGPT2_512</h2>
+</div> 
+<br>
+<div class="collapse" id="collapseExample">
+  <div class="card card-body">
+    Some placeholder content for the collapse component. This panel is hidden by default but revealed when the user activates the relevant trigger.
+  </div>
+</div>
