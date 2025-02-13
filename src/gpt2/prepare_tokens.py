@@ -8,6 +8,10 @@ from tokenizers import Tokenizer
 from tqdm import tqdm
 from transformers import GPT2TokenizerFast
 
+"""
+uv run prepare_tokens.py --split train --dir_to_save token_shards/dnabert_data_shards/512 --name_prefix dnabert --data_file_path DNA_data/dnabert_data/train_shuffled.txt --tokenizer_config_path tokenizers/sentencepiece/dna_sp_tokenizer_1024.json
+"""
+
 shard_size = int(1e8)  # 100M tokens per shard
 
 
@@ -56,12 +60,12 @@ def prepare_tokens(
     ]
     print(f"total number of text chunks: {len(text_chunks)}")
 
+    total = 0
     with mp.Pool(nprocs) as pool:
         shard_index = 0
         all_tokens_np = np.empty((shard_size), dtype=np.uint16)
         token_count = 0
         progress_bar = None
-
         args_list = [(chunk, tokenizer_config_path) for chunk in text_chunks]
 
         for tokens in pool.imap(tokenize_chunk, args_list, chunksize=32):
@@ -83,6 +87,7 @@ def prepare_tokens(
                 all_tokens_np[token_count : token_count + remainder] = tokens[
                     :remainder
                 ]
+                total += len(all_tokens_np)
                 write_datafile(filename, all_tokens_np)
                 shard_index += 1
                 progress_bar = None
@@ -93,8 +98,9 @@ def prepare_tokens(
     if token_count != 0:
         filename = dir_to_save / Path(f"{name_prefix}_{split}_{shard_index:06d}")
         write_datafile(filename, all_tokens_np[:token_count])
+        total += len(all_tokens_np[:token_count])
     print("Finished")
-    print(token_count)
+    print(total)
 
 
 if __name__ == "__main__":

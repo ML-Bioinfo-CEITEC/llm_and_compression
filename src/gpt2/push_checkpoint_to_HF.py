@@ -9,6 +9,11 @@ from safetensors.torch import save_file
 
 from gpt2.model import GPT, GPTConfig
 
+"""
+uv run push_checkpoint_to_HF.py --checkpoint_path checkpoints/DNAGPT2_512_small/DNAGPT2_512_small_0_15595.pt --tokenizer_path tokenizers/sentencepiece/dna_sp_tokenizer_512.json --hf_repo vojtam/DNAGPT2_512
+"""
+
+
 api = HfApi()
 
 
@@ -56,11 +61,11 @@ def copy_tokenizer(tokenizer_path: str, hf_model_path: str | Path):
     shutil.copy(tok_path, tok_dest_path)
 
 
-def upload_checkpoint(checkpoint_path: str | Path, repo: str, tokenizer_path: str):
+def upload_checkpoint(checkpoint_path: str | Path, hf_repo: str, tokenizer_path: str):
     if not Path(checkpoint_path).exists():
         raise FileNotFoundError(f"Checkpoint file not found: {checkpoint_path}")
-    if not repo or "/" not in repo:
-        raise ValueError(f"Invalid repository name: {repo}")
+    if not hf_repo or "/" not in hf_repo:
+        raise ValueError(f"Invalid repository name: {hf_repo}")
 
     model = load_checkpoint(checkpoint_path)
 
@@ -70,9 +75,9 @@ def upload_checkpoint(checkpoint_path: str | Path, repo: str, tokenizer_path: st
 
     copy_tokenizer(tokenizer_path, HF_weights_dir_path)
 
-    if not api.repo_exists(repo):
+    if not api.repo_exists(hf_repo):
         try:
-            api.create_repo(repo, repo_type="model")
+            api.create_repo(hf_repo, repo_type="model")
         except Exception as e:
             raise RuntimeError(f"Failed to create repository: {e}")
 
@@ -81,7 +86,7 @@ def upload_checkpoint(checkpoint_path: str | Path, repo: str, tokenizer_path: st
             api.upload_file(
                 path_or_fileobj=file,
                 path_in_repo=file.name,
-                repo_id=repo,
+                repo_id=hf_repo,
             )
         except Exception as e:
             raise RuntimeError(f"Failed to upload {file.name}: {e}")

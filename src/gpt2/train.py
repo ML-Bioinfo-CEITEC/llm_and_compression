@@ -13,7 +13,7 @@ from gpt2.model import GPT, DataLoader, GPTConfig
 
 # ----------------------------------------------
 
-VOCAB_SIZE = 512
+VOCAB_SIZE = 1024
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"using device: {device}")
@@ -23,7 +23,7 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed(42)
 
 total_batch_size = 524288  # 2**19, ~0.5M tokens
-B = 64  # micro batch size | 256 fits into H100 (with 256 vocab) | 64 fits into
+B = 128  # micro batch size | 256 fits into H100 (with 256 vocab) | 64 fits into
 T = 1024  # sequence length
 assert total_batch_size % (B * T) == 0, "make sure total_batch_size is divisible by B*T"
 grad_accum_steps = total_batch_size // (B * T)
@@ -33,7 +33,9 @@ print(f"=> calculated gradient accumulation steps: {grad_accum_steps}")
 
 # -----------------------------------------------------------------------------
 
-tokenizer_config_path = Path(f"./tokenizers/GRCh38.p14_tokenizer_{VOCAB_SIZE}.json")
+tokenizer_config_path = Path(
+    f"./tokenizers/sentencepiece/dna_sp_tokenizer_{VOCAB_SIZE}.json"
+)
 
 
 model_run_name = f"DNAGPT2_{VOCAB_SIZE}_small"
@@ -67,8 +69,8 @@ max_lr = 8e-4
 min_lr = max_lr * 0.1
 warmup_steps = 1000
 
-max_steps = 1226  # 643017830 tokens / 2**19 is one epoch
-num_epochs = 10
+max_steps = 14344  # 7520674116 tokens / 2**19 is one epoch
+num_epochs = 1
 best_val_loss = 1e9
 
 wandb.init(project="DNAGPT2", name=model_run_name, config=config)
