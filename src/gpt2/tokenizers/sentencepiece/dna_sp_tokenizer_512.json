@@ -61,7 +61,7 @@
     "ignore_merges": false,
     "vocab": {
       "<unk>": 0,
-      "<pad>": 1,
+      "[PAD]": 1,
       "<|endoftext|>": 2,
       "AA": 3,
       "TT": 4,
