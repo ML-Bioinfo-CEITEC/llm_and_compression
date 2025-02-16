@@ -2,7 +2,7 @@
 title: "LLM and Compression report"
 author: "Vojtěch Máčala"
 execute: 
-  cache: true
+  cache: false
 format:
   html:
     css: styles.css
@@ -39,40 +39,39 @@ Zadani:
 
 ## 1. Test existing language models trained on genomic sequences.
 
-[my GPT2 trained on GRCh38.p14 assembly ](https://huggingface.co/vojtam/gengpt2_1024) - [model code](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py)
 
 ```{r}
-#| results: asis
+#| echo: FALSE
 
-library(tidyverse)
-library(glue)
+my_callout <- function(vocab_size) {
+  text <- sprintf(
+    "::: {.callout-note appearance='minimal' collapse='true'}
+## DNAGPT2 %s
 
-df <- tibble(authors = words[1:3], year = 2012:2014, title = words[4:6], abstract = words[7:9])
+[HuggingFace link](https://huggingface.co/vojtam/DNAGPT2_%s)
 
-add_lit_entry <- 
-  function(data) {
-    glue('<span>{data$authors}.  {data$year}. {data$title}.</span>
-    <a data-bs-toggle="collapse" data-bs-target="#collapse{data$title}" aria-expanded="false" aria-controls="collapseExample">
-  Show Abstract
-</a> 
-<div class="collapse" id="collapse{data$title}">
-  <div class="card card-body">
-    {data$abstract}
-  </div>
-</div><br>') |> print()
-  }
+![train loss](figures/%s/%s_train_loss.png){.lightbox}
 
-df |> 
-  split(1:nrow(df)) |> 
-  walk(add_lit_entry)
+![val loss](figures/%s/%s_val_loss.png){.lightbox}
+
+![val perplexity](figures/%s/%s_val_perplexity.png){.lightbox}
+
+:::", 
+    vocab_size, vocab_size, vocab_size, vocab_size, vocab_size, vocab_size, vocab_size, vocab_size
+  )
+  
+  # Print the correctly formatted block
+  cat(text, "\n\n")
+}
+
 ```
 
-<div class="collapsible-box" data-bs-toggle="collapse" data-bs-target="#collapseExample" aria-expanded="false" aria-controls="collapseExample">
-  <h2>DNAGPT2_512</h2>
-</div> 
-<br>
-<div class="collapse" id="collapseExample">
-  <div class="card card-body">
-    Some placeholder content for the collapse component. This panel is hidden by default but revealed when the user activates the relevant trigger.
-  </div>
-</div>
+```{r}
+#| echo: FALSE
+#| results: asis
+library("purrr")
+
+sizes <- list(512, 1024, 2048)
+res <- sizes |> map(\(size) my_callout(size))
+
+```
