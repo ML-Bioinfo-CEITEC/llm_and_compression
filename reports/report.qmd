@@ -45,7 +45,10 @@ I'm pretraining a series of small GPT2-like models.
 
 The models have around $86 \text{M}$ parameters and differ in the size of their vocabulary.
 
-#### Model size
+- [Model code](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py)
+- [Training loop](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/train.py)
+
+#### Model parameters + hyperparameters
 
 ```python
 @dataclass
@@ -57,6 +60,14 @@ class GPTConfig:
     n_embd: int = 768
     model_type: str = "gpt2"
 ```
+
+- batch size: $2^{19}$ tokens (per GPT2 paper) - using gradient accumulation to achieve this with a single GPU
+  - micro batch size: $B = 128$ (running on H100)
+- cosine decay for learning rate scheduling
+  - max. learning rate: $8e^{-4}$
+    - warmed up linearly over $1000$ steps
+    - then decay over the course of the epoch
+- trained for a single epoch
 
 #### Dataset
 
@@ -96,7 +107,7 @@ my_callout <- function(vocab_size) {
 #| results: asis
 library("purrr")
 
-sizes <- list(512, 1024, 2048, 4096)
+sizes <- list(512, 1024, 2048, 4096, 8192)
 res <- sizes |> map(\(size) my_callout(size))
 
 ```
