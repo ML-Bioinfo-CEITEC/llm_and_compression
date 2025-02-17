@@ -9,7 +9,8 @@ from tqdm import tqdm
 from transformers import GPT2TokenizerFast
 
 """
-uv run prepare_tokens.py --split train --dir_to_save token_shards/dnabert_data_shards/512 --name_prefix dnabert --data_file_path DNA_data/dnabert_data/train_shuffled.txt --tokenizer_config_path tokenizers/sentencepiece/dna_sp_tokenizer_1024.json
+uv run prepare_tokens.py --split train --dir_to_save token_shards/dnabert_data_shards/1024 --name_prefix dnabert --data_file_path DNA_data/dnabert_data/train_shuffled.txt --tokenizer_config_path tokenizers/sentencepiece/dna_sp_tokenizer_1024.json
+uv run prepare_tokens.py --split val --dir_to_save token_shards/dnabert_data_shards/1024 --name_prefix dnabert --data_file_path DNA_data/dnabert_data/dev.txt --tokenizer_config_path tokenizers/sentencepiece/dna_sp_tokenizer_1024.json
 """
 
 shard_size = int(1e8)  # 100M tokens per shard

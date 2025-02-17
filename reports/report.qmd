@@ -39,6 +39,32 @@ Zadani:
 ## 1. Test existing language models trained on genomic sequences.
 
 
+### DNAGPT2 pretraining
+
+I'm pretraining a series of small GPT2-like models.
+
+The models have around $86 \text{M}$ parameters and differ in the size of their vocabulary.
+
+#### Model size
+
+```python
+@dataclass
+class GPTConfig:
+    block_size: int = 1024
+    vocab_size: int = VOCAB_SIZE
+    n_layer: int = 12
+    n_head: int = 12
+    n_embd: int = 768
+    model_type: str = "gpt2"
+```
+
+#### Dataset
+
+The models are pretrained on [DNABERT2 dataset](https://drive.google.com/file/d/1dSXJfwGpDSJ59ry9KAp8SugQLK35V83f/view)
+
+>The multi-species genome dataset encompasses genomes from $135$ species, spread across $6$ categories. In total, this dataset includes $32.49\text{B}$ nucleotide bases, nearly
+$12$ times the volume of the human genome dataset. We exclude all sequences with N and retain only sequences that consist of A, T, C, and G.
+
 ```{r}
 #| echo: FALSE
 
