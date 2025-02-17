@@ -5,7 +5,6 @@ execute:
   cache: false
 format:
   html:
-    css: styles.css
     theme: sketchy
     code-fold: true
     page-layout: article
@@ -71,7 +70,7 @@ my_callout <- function(vocab_size) {
 #| results: asis
 library("purrr")
 
-sizes <- list(512, 1024, 2048)
+sizes <- list(512, 1024, 2048, 4096)
 res <- sizes |> map(\(size) my_callout(size))
 
 ```
