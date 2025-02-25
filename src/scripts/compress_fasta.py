@@ -17,6 +17,7 @@ from llm_and_compression.utils.compression_metrics import (
     compression_percentage,
 )
 from llm_and_compression.utils.sequence_complexity import seq_complexity, seq_entropy
+from llm_and_compression.utils.writer import write_stats
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
@@ -52,15 +53,6 @@ def get_tokenizer(hf_model_repo: str) -> None:
     tokenizer.pad_token = "[PAD]"
     tokenizer.pad_token_id = tokenizer.convert_tokens_to_ids("[PAD]")
     return tokenizer
-
-
-def write_stats(stats_df: pl.DataFrame, output_path: Path):
-    if output_path.exists():
-        with open(output_path, "a") as file:
-            stats_df.write_csv(file, include_header=False)
-    else:
-        with open(output_path, "w") as file:
-            stats_df.write_csv(file, include_header=True)
 
 
 def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
