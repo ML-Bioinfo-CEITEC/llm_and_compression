@@ -18,7 +18,7 @@ uv run train_dna_bpe.py --path_to_save tokenizers/DNABERT2_data_tokenizer_1024.j
 
 
 def train_dna_gpt2_tokenizer(
-    path_to_save: Path,
+    path_to_save: Path | str,
     vocab_size: int,
     train_files: list[str],
     special_tokens: list[str] = ["<|endoftext|>", "[PAD]"],
