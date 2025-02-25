@@ -1,9 +1,10 @@
 import numpy as np
+import torch
 from transformers import AutoTokenizer, GPT2TokenizerFast
 
 
 def compression_percentage(
-    compressed_bits: list[int], uncompresed: str | list[int], uncompressed_vocab_size=4
+    compressed_bits: int, uncompresed: str | list[int], uncompressed_vocab_size=4
 ) -> float:
     """Computes compression percentage (how much space we saved by compression)
 
@@ -44,3 +45,13 @@ def bytes_per_token(
         dna_seq.encode("utf-8")
     )  # since {A, C, G, T} are ascii characters, each base / letter is guaranteed to be a single byte
     return num_seq_bytes / num_tokens
+
+
+def tokenizer_compression_ratio(n_bases: int, vocab_size: int, n_tokens: int):
+    return (1 - (np.log2(vocab_size) * n_tokens) / (2 * n_bases)) * 100
+
+
+def tokenizer_compression_percentage_batch(
+    n_bases: torch.tensor, vocab_size: int, n_tokens: torch.tensor
+):
+    return (1 - (np.log2(vocab_size) * n_tokens) / (2 * n_bases)) * 100
