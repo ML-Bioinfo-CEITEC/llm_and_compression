@@ -1,6 +1,0 @@
-vocab_size,histogram_plot_path,mean_compression_%,n_sequences
-512,../../results/tokenizer_histogram_512.png,-13.815384864807129,1000
-1024,../../results/tokenizer_histogram_1024.png,-14.935609817504883,1000
-2048,../../results/tokenizer_histogram_2048.png,-15.718936920166016,1000
-4096,../../results/tokenizer_histogram_4096.png,-15.869604110717773,1000
-8192,../../results/tokenizer_histogram_8192.png,-16.0605411529541,1000
