@@ -38,6 +38,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def get_tokenizer(vocab_size: int):
+    """Loads a pre-trained tokenizer for the given vocabulary size."""
     tokenizer = AutoTokenizer.from_pretrained(f"vojtam/DNAGPT2_{vocab_size}")
     tokenizer.pad_token = "[PAD]"
     tokenizer.pad_token_id = tokenizer.convert_tokens_to_ids("[PAD]")
@@ -45,6 +46,9 @@ def get_tokenizer(vocab_size: int):
 
 
 def vocabulary_coverage(tokenizer: AutoTokenizer, sequences: list[str]) -> float:
+    """Calculates the vocabulary coverage of the tokenizer on the given sequences.
+    Coverage is defined as the ratio of unique tokens in the sequences to the total number of tokens in the tokenizer's vocabulary."""
+
     all_tokens = []
     for seq in sequences:
         all_tokens.extend(tokenizer.encode(seq))
@@ -54,6 +58,28 @@ def vocabulary_coverage(tokenizer: AutoTokenizer, sequences: list[str]) -> float
 
 
 def prepare_token_len_df(tokenizer: AutoTokenizer):
+    """
+    Creates a DataFrame with two columns: length and token
+    shape: (len(tokenizer.vocab.items()), 2)
+    e.g.
+    ┌────────┬────────────┐
+    │ length ┆ token      │
+    │ ---    ┆ ---        │
+    │ i64    ┆ str        │
+    ╞════════╪════════════╡
+    │ 7      ┆ CTCCCTC    │
+    │ 6      ┆ CCGTGA     │
+    │ 8      ┆ CCAACATT   │
+    │ 7      ┆ CTGGCTA    │
+    │ 7      ┆ GCTCTCA    │
+    │ …      ┆ …          │
+    │ 7      ┆ CTGGGGG    │
+    │ 10     ┆ TTTTTAAAAA │
+    │ 8      ┆ CCCACAAA   │
+    │ 7      ┆ GGAACTT    │
+    │ 7      ┆ TTAAAAA    │
+    └────────┴────────────┘
+    """
     special_tokens = tokenizer.all_special_tokens + ["<unk>"]
     vocab_without_special = {
         token: token_id
@@ -70,6 +96,9 @@ def prepare_token_len_df(tokenizer: AutoTokenizer):
 
 
 def make_histogram(token_lens_df: pl.DataFrame, vocab_size: int):
+    """
+    Creates a plotnine histogram plot of the token lengths of a given tokenizer
+    """
     max_token_len = token_lens_df.select(pl.max("length")).item()
     median_value = token_lens_df["length"].median()
 
@@ -115,9 +144,13 @@ def make_histogram(token_lens_df: pl.DataFrame, vocab_size: int):
     return plot
 
 
+# adapted from https://huggingface.co/docs/transformers/perplexity
 def compute_perplexity(
     model: AutoModelForCausalLM, seq: str, tokenizer: AutoTokenizer, device: str
 ):
+    """
+    Computes the perplexity measure of the given language model
+    """
     encodings = tokenizer(seq, return_tensors="pt")
 
     max_length = model.config.n_positions
@@ -170,6 +203,9 @@ def compress(
     batch_size=64,
     context_size=128,
 ):
+    """
+    Runs the compression pipeline on a given DNA sequence, using given tokenizer and language model
+    """
     assert context_size <= model.config.n_positions
     llm_prob_model = LLMProbabilityModel(model, tokenizer, device)
     uncompressed_len = llm_prob_model.compute_distributions(
@@ -187,6 +223,7 @@ def compress(
 
 
 def get_dataset():
+    """Loads the Human DNA dataset and removes "N" characters from sequences."""
     dataset = load_dataset("simecek/Human_DNA_v0", split="train")
 
     def remove_N(row):
@@ -211,23 +248,27 @@ def compute_tokenization_compression(tokenizer: AutoTokenizer, sequences: list[s
 
 
 def get_sequences(dataset: Dataset, n_sequences: int = 1000):
+    """Returns a list of random sequences from the dataset."""
     random_seqs_i = random.choices(list(range(len(dataset))), k=n_sequences)
     return dataset[random_seqs_i]["Seq"]
 
 
 def avg_bytes_per_token(tokenizer: AutoTokenizer, sequences: list[str]):
+    """Computes the average number of bytes per token for a list of sequences."""
     results = [bytes_per_token(tokenizer, seq) for seq in sequences]
     mean = torch.tensor(results).mean(dim=0)
     return mean
 
 
 def get_model(vocab_size: int, device: str):
+    """Loads a pre-trained model for the given vocabulary size."""
     return AutoModelForCausalLM.from_pretrained(f"vojtam/DNAGPT2_{vocab_size}").to(
         device
     )
 
 
 def mean_token_entropy(tokenizer, sequences):
+    """Computes the mean entropy of the tokens in the sequences."""
     tokens = [tokenizer.encode(seq, return_tensors="pt") for seq in sequences]
     counts_all = [
         tokens_tensor.unique(return_counts=True)[1] for tokens_tensor in tokens
@@ -245,6 +286,7 @@ def run_pipeline(
     vocab_size: int,
     hist_save_path: str | Path | None = None,
 ):
+    """Runs the entire pipeline for a given vocabulary size and saves the results."""
     tokenizer = get_tokenizer(vocab_size)
     model = get_model(vocab_size, device)
 
