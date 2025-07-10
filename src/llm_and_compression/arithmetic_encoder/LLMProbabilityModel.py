@@ -260,7 +260,7 @@ class LLMProbabilityModel:
         dna_seq: str,
         scale_factor: int = 35000,
         batch_size: int = 32,
-        max_context_len: int = 50,
+        max_context_len: int = 64,
     ):
         input_ids = self._tokenize(dna_seq)
         self.input_ids = input_ids
@@ -274,7 +274,7 @@ class LLMProbabilityModel:
         token_ids,
         scale_factor: int = 35000,
         batch_size: int = 32,
-        max_context_len: int = 50,
+        max_context_len: int = 64,
     ):
         contexts = [
             token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i]
@@ -297,9 +297,11 @@ class LLMProbabilityModel:
                 "Tokenizer has no padding token defined"
             )
             # Pad sequences in the batch
+
+            longest_batch_context = max([len(context) for context in batch_contexts])
             padded_contexts = [
                 context
-                + [self.tokenizer.pad_token_id] * (max_context_len - len(context))
+                + [self.tokenizer.pad_token_id] * (longest_batch_context - len(context))
                 for context in batch_contexts
             ]
             # prepare attention mask
