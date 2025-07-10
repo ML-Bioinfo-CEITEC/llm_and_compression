@@ -1,6 +1,5 @@
 import datetime as dt
 import gzip
-import re
 from pathlib import Path
 
 import fire
@@ -16,26 +15,11 @@ from llm_and_compression.utils.compression_metrics import (
     bits_per_base,
     compression_percentage,
 )
+from llm_and_compression.utils.io import read_fasta, write_stats
 from llm_and_compression.utils.sequence_complexity import seq_complexity, seq_entropy
-from llm_and_compression.utils.writer import write_stats
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
-
-
-def read_fasta(fasta_path: Path) -> str:
-    print("-> Reading the fasta file")
-    header = []
-    dna = []
-    with open(fasta_path, "r") as in_file:
-        for line in in_file:
-            line = line.strip()
-            if line.startswith(">"):
-                header.append(line)
-            else:
-                dna.append(re.sub("[^ACTG]", "", line.upper()))
-    dna_seq = "".join(dna)
-    return dna_seq, header[0]
 
 
 def get_model(hf_model_repo: str) -> AutoModelForCausalLM:
