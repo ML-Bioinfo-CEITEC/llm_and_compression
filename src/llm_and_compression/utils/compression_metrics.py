@@ -54,4 +54,5 @@ def tokenizer_compression_ratio(n_bases: int, vocab_size: int, n_tokens: int):
 def tokenizer_compression_percentage_batch(
     n_bases: torch.tensor, vocab_size: int, n_tokens: torch.tensor
 ):
+    """fixed-length encoding of raw bases to a fixed-length encoding of token IDs."""
     return (1 - (np.log2(vocab_size) * n_tokens) / (2 * n_bases)) * 100

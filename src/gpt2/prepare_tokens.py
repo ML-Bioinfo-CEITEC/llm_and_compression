@@ -17,12 +17,14 @@ shard_size = int(1e8)  # 100M tokens per shard
 
 
 def read_doc_text(doc_path: Path):
+    """Read the text from a file"""
     with open(doc_path, "r") as f:
         text = f.read()
     return text
 
 
 def write_datafile(filename, tokens_np):
+    """Write the tokens to a file in binary format"""
     np.save(filename, tokens_np)
 
 
@@ -33,6 +35,7 @@ def create_tokenizer_from_config(tokenizer_config_path: Path):
 
 
 def tokenize_chunk(args):
+    """Tokenize a chunk of text and return the tokens as a numpy array"""
     text_chunk, tokenizer_config_path = args
     tokenizer = create_tokenizer_from_config(tokenizer_config_path)
     tokens_np = np.array(tokenizer.encode(text_chunk))
@@ -42,6 +45,7 @@ def tokenize_chunk(args):
     return tokens_np.astype(np.uint16)
 
 
+# Attribution: adapted from https://github.com/karpathy/build-nanogpt
 def prepare_tokens(
     split: str,
     dir_to_save: str | Path,
@@ -49,6 +53,7 @@ def prepare_tokens(
     data_file_path: str | Path,
     tokenizer_config_path: str | Path,
 ):
+    """Prepare tokens from a text file and save them in shards"""
     nprocs = max(1, os.cpu_count() // 2)
 
     os.makedirs(dir_to_save, exist_ok=True)
