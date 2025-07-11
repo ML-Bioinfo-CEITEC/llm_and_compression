@@ -5,10 +5,11 @@ execute:
   cache: false
 format:
   html:
-    theme: sketchy
+    theme: Litera
     code-fold: true
     page-layout: article
     fontsize: 1.3em
+    df-print: kable
     lightbox: true
     embed-resources: true
     code-tools: true
@@ -79,7 +80,7 @@ $12$ times the volume of the human genome dataset. We exclude all sequences with
 ```{r}
 #| echo: FALSE
 
-my_callout <- function(vocab_size) {
+training_callout <- function(vocab_size) {
   text <- sprintf(
     "::: {.callout-note appearance='minimal' collapse='true'}
 ## DNAGPT2 %s
@@ -107,7 +108,61 @@ my_callout <- function(vocab_size) {
 #| results: asis
 library("purrr")
 
-sizes <- list(512, 1024, 2048, 4096, 8192)
-res <- sizes |> map(\(size) my_callout(size))
+sizes <- list(128, 256, 512, 1024, 2048, 4096, 8192)
+res <- sizes |> map(\(size) training_callout(size))
 
+```
+
+
+### Comparison of tokenizers
+
+
+```{r}
+#| echo: false
+#| output: false
+library(tidyverse)
+```
+
+The `mean_tokenizer_compression_%` is computed via
+
+```{python}
+#| code-fold: show
+#| echo: true
+def tokenizer_compression_ratio(n_bases: int, vocab_size: int, n_tokens: int):
+    return (1 - (np.log2(vocab_size) * n_tokens) / (2 * n_bases)) * 100
+
+
+```
+
+which compares a **fixed-length encoding of raw bases** to a **fixed-length encoding of token IDs**. 
+
+e.g. for a sequence with $10 000$ bases and a tokenizer with vocabulary size of $1024$:
+- let's say that tokenizer produces $2327$ tokens
+- with a fixed-length encoding of $\log_2(1024) = 10$ bits we get the total size of $23270$. When we encode each base with $2$ bits, we arrive at $2 * 10 000 = 20 000$
+=> The token-encoded representation is bigger by $16.35\%$
+
+`avg_bytes_per_token` of the tokenizer is $4.35$
+
+*   **Raw DNA cost**: The cost to store these $4.35$ bases is $4.35 \text{ bases } * 2 \text{ bits/base } = 8.7$ bits.
+*   **Token ID cost**: The cost to store the single token representing them is $1 \text{ token } * 10 \text{ bits/token } = 10$ bits.
+
+So the tokenized representation is clearly larger.
+
+
+When we train tokenizers with larger vocabulary, the cost per token `log_2(vocab_size)` logarithmically increases. The average number of encoded bases by the tokens also increase (larger tokens) but more slowly => having tokenizer with larger vocabulary is wasteful in this point of view.
+
+
+When looking at the compression achieved on the Arabidopsis chromosome 1 (TAIR 1) - data on which the model was not trained, we see that the model with the smallest vocabulary achieves the best results.
+
+Next, I want to finetune the model on the chromosomes 2-5 and see, if the compression of the first chromosome improves.
+
+```{r}
+df <- read.csv("../results/tokenizers_report.csv")
+df
+```
+
+```{python}
+import polars as pl
+
+dt = pl.read_csv("../results/tokenizers_report.csv")
 ```
