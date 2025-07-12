@@ -4,7 +4,7 @@ from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
     LLMProbabilityModel,
 )
-from llm_and_compression.utils.compression_metrics import compression_percentage
+from llm_and_compression.utils.metrics import compression_percentage
 from llm_and_compression.utils.sequence_complexity import LZcomplexity, seq_complexity
 
 

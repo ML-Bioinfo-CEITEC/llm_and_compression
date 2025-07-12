@@ -11,11 +11,11 @@ from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
     LLMProbabilityModel,
 )
-from llm_and_compression.utils.compression_metrics import (
+from llm_and_compression.utils.io import read_fasta, write_stats
+from llm_and_compression.utils.metrics import (
     bits_per_base,
     compression_percentage,
 )
-from llm_and_compression.utils.io import read_fasta, write_stats
 from llm_and_compression.utils.sequence_complexity import seq_complexity, seq_entropy
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
