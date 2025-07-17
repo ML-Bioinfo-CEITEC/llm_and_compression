@@ -18,10 +18,13 @@ class LLMProbabilityModel:
     def __init__(
         self, model: AutoModelForCausalLM, tokenizer: AutoTokenizer, device: str
     ):
-        self.model = model
+        self.model = model.to(device)
+        self.uses_attention_mask = (
+            "attention_mask" in self.model.forward.__code__.co_varnames
+        )
         self.tokenizer = tokenizer
         self.device = device
-        self.vocab_size = len(tokenizer.vocab)
+        self.vocab_size = tokenizer.vocab_size
         self.symbols = list(range(self.vocab_size))
         self.num_symbols = len(self.symbols)
         self.freq: Dict[int, int] = {}
@@ -55,7 +58,7 @@ class LLMProbabilityModel:
         self.context = []
         self.freq_total: int = 0
 
-    def find_correct_interval(self, target: int, cdf_index: int):
+    def find_correct_interval_binsearch(self, target: int, cdf_index: int):
         symbols = self.symbols
 
         left = 0
@@ -70,6 +73,13 @@ class LLMProbabilityModel:
             else:
                 right = mid - 1
         return symbols[result]
+
+    def find_correct_interval(self, target: int, cdf_index: int):
+        cdf_slice = self.cdfs[cdf_index]
+        # We search for the first cumulative frequency that is >= target.
+        # The low is cdf[symbol-1], high is cdf[symbol]. `target` is in `[low, high)`.
+        # `searchsorted` finds the index `i` such that `a[i-1] < v <= a[i]`.
+        return int(np.searchsorted(cdf_slice, target, side="left"))
 
     @torch.no_grad()
     def _next_token_cdf(self, input_ids: List[int]) -> Dict[int, float]:
@@ -222,8 +232,18 @@ class LLMProbabilityModel:
             else None
         )
 
+        forward_kwargs = {"input_ids": batch}
+        if self.uses_attention_mask:
+            if attention_masks is None:
+                raise ValueError(
+                    "Model requires attention_mask, but it was not provided."
+                )
+            forward_kwargs["attention_mask"] = torch.tensor(
+                attention_masks, dtype=torch.long, device=self.device
+            )
+
         with torch.autocast(device_type=self.device, dtype=torch.bfloat16):
-            outputs = self.model(batch, attention_mask=masks)
+            outputs = self.model(**forward_kwargs)
 
         if masks is not None:
             last_non_pad_indices = masks.sum(dim=1) - 1
@@ -243,6 +263,16 @@ class LLMProbabilityModel:
         logits = outputs.logits[torch.arange(batch_size), last_non_pad_indices].to(
             dtype=torch.float16
         )
+
+        # This fix is due to HyenaDNA which has vocab_size = 12 but
+        # adds some padding tokens to get 16 tokens for better tensor alignment on GPUs
+        # but this meant that the distribution for the first token (uniform) would have 12 numbers (I don't want to hardcode it to 16 - I want to use tokenizer's vocab size)
+        # but all the others would have 16 which is a mismatch for tensors
+        # slicing off the logits for padding tokens should not hurt the distribution too much
+        # because the model should learn to give them absolutely miniscule probabilities anyway.
+        true_vocab_size = self.vocab_size
+        logits = logits[:, :true_vocab_size]
+
         probs = torch.softmax(logits, dim=-1)
         probs_array = probs.cpu().numpy()
         cdf = probs_array.cumsum(axis=1)
@@ -253,12 +283,13 @@ class LLMProbabilityModel:
         return cdf
 
     def _tokenize(self, dna_seq: str):
+        return self.tokenizer(dna_seq, add_special_tokens=False)["input_ids"]
         return self.tokenizer.encode(dna_seq, return_tensors="pt").tolist()[0]
 
     def compute_distributions(
         self,
         dna_seq: str,
-        scale_factor: int = 35000,
+        scale_factor: int = 32767,
         batch_size: int = 32,
         max_context_len: int = 64,
     ):
@@ -272,7 +303,7 @@ class LLMProbabilityModel:
     def _precompute_cdfs_batch(
         self,
         token_ids,
-        scale_factor: int = 35000,
+        scale_factor: int,
         batch_size: int = 32,
         max_context_len: int = 64,
     ):
