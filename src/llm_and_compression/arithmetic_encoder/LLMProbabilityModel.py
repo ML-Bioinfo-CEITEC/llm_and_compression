@@ -74,13 +74,6 @@ class LLMProbabilityModel:
                 right = mid - 1
         return symbols[result]
 
-    def find_correct_interval(self, target: int, cdf_index: int):
-        cdf_slice = self.cdfs[cdf_index]
-        # We search for the first cumulative frequency that is >= target.
-        # The low is cdf[symbol-1], high is cdf[symbol]. `target` is in `[low, high)`.
-        # `searchsorted` finds the index `i` such that `a[i-1] < v <= a[i]`.
-        return int(np.searchsorted(cdf_slice, target, side="left"))
-
     @torch.no_grad()
     def _next_token_cdf(self, input_ids: List[int]) -> Dict[int, float]:
         """This function predicts probability distribution of the next token based on a list of previous tokens.
@@ -299,6 +292,82 @@ class LLMProbabilityModel:
             input_ids, scale_factor, batch_size, max_context_len
         )
         return len(input_ids)
+
+    @torch.no_grad()
+    def compute_distributions_kv(
+        self,
+        dna_seq: str,
+        scale_factor: int = 32767,
+        max_positions: int = 1024,
+    ):
+        """
+        Computes token CDFs using KV cache with periodic resets.
+        This version should be much faster than the batched sliding window (_precompute_cdfs_batch)
+        with only a very small degradation in compression - when the kv cache resets, we are predicting context-free
+        """
+        self.input_ids = self._tokenize(dna_seq)
+
+        assert max_positions <= self.model.config.n_positions, (
+            "max_positions is greater than the model's maximum"
+        )
+        all_scaled_cdfs = []
+
+        uniform_prob = np.full(self.vocab_size, 1 / self.vocab_size, dtype=np.float32)
+        uniform_cdf = uniform_prob.cumsum()
+        start_cdf = self._scale_fix_cdf(uniform_cdf, scale_factor=scale_factor)
+        all_scaled_cdfs.append(start_cdf)
+
+        past_key_values = None
+        current_length = 0
+        with tqdm(total=len(self.input_ids), desc="Computing CDFs") as pbar:
+            pbar.update(1)  # for the uniform cdf
+            with torch.autocast(device_type=self.device, dtype=torch.bfloat16):
+                i = 0
+                while len(all_scaled_cdfs) < len(self.input_ids):
+                    # Calculate chunk size, ensuring we don't exceed position embedding limit
+                    remaining_budget = max_positions - current_length
+                    remaining_tokens = len(self.input_ids) - i
+                    chunk_size = min(remaining_budget, remaining_tokens)
+
+                    if chunk_size <= 0:
+                        # Reset KV cache when we hit the limit
+                        past_key_values = None
+                        current_length = 0
+                        continue
+
+                    chunk = torch.tensor(
+                        [self.input_ids[i : i + chunk_size]], device=self.device
+                    )
+
+                    outputs = self.model(
+                        input_ids=chunk,
+                        past_key_values=past_key_values,
+                        use_cache=True,
+                    )
+                    past_key_values = outputs.past_key_values
+                    current_length += chunk_size
+
+                    logits = outputs.logits.to(dtype=torch.float32)
+                    probs = torch.softmax(logits, dim=-1)
+                    cdfs = probs.cpu().numpy().cumsum(axis=-1)
+                    scaled_cdfs = np.apply_along_axis(
+                        self._scale_fix_cdf,
+                        axis=1,
+                        arr=cdfs[0],
+                        scale_factor=scale_factor,
+                    )
+                    all_scaled_cdfs.extend(scaled_cdfs)
+
+                    i += chunk_size
+                    pbar.update(chunk_size)
+
+        self.cdfs = np.array(
+            all_scaled_cdfs[:-1], dtype=np.uint16
+        )  # we are not interested in prediction beyond the very last token, so remove the last cdf
+        assert len(self.cdfs) == len(self.input_ids), (
+            f"CDF length {len(self.cdfs)} != input_ids length {len(self.input_ids)}"
+        )
+        return len(self.input_ids)
 
     def _precompute_cdfs_batch(
         self,

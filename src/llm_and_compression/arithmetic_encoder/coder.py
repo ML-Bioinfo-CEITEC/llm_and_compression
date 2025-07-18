@@ -175,7 +175,7 @@ class Coder:
         target = (((self.code - self.low) + 1) * total_freq - 1) // current_range
 
         #  Find the symbol with the largest low smaller than target
-        next_symbol = self.decoder_prob_model.find_correct_interval(
+        next_symbol = self.decoder_prob_model.find_correct_interval_binsearch(
             target, decoded_symbol_index
         )
 
