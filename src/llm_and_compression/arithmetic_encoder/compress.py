@@ -4,10 +4,6 @@ from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
     LLMProbabilityModel,
 )
-from llm_and_compression.utils.metrics import (
-    bits_per_base,
-    compression_percentage,
-)
 
 
 def compress(
@@ -15,23 +11,22 @@ def compress(
     model: AutoModelForCausalLM,
     tokenizer: AutoTokenizer,
     device: str,
-    batch_size=64,
-    context_size=128,
-):
+    context_size=1024,
+) -> tuple[list[int], LLMProbabilityModel]:
     """
     Runs the compression pipeline on a given DNA sequence, using given tokenizer and language model
     """
     assert context_size <= model.config.n_positions
     llm_prob_model = LLMProbabilityModel(model, tokenizer, device)
-    uncompressed_len = llm_prob_model.compute_distributions(
-        dna_seq, 35000, batch_size, context_size
+    print("-> tokenizing the sequence and computing the distributions")
+    uncompressed_len = llm_prob_model.compute_distributions_kv(
+        dna_seq, 35000, context_size
     )
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
-
-    compressed = coder.encode()
-    decompressed = coder.decode(compressed, uncompressed_len)
+    print("-> Encoding the sequence")
+    compressed_bits = coder.encode()
+    decompressed = coder.decode(compressed_bits, uncompressed_len)
 
     assert llm_prob_model.input_ids == decompressed
-    comp_percentage = compression_percentage(len(compressed), dna_seq)
-    bpb = bits_per_base(len(compressed), len(dna_seq))
-    return comp_percentage, bpb
+
+    return compressed_bits, llm_prob_model
