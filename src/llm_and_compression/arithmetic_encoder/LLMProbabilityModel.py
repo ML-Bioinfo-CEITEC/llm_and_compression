@@ -1,9 +1,13 @@
-from typing import Dict, List
+from typing import Dict, List, Union
 
 import numpy as np
 import torch
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from llm_and_compression.arithmetic_encoder.ProbabilityModelAbstract import (
+    ProbabilityModel,
+)
 
 
 def memory_usage():
@@ -12,7 +16,7 @@ def memory_usage():
     print(torch.cuda.memory_summary())
 
 
-class LLMProbabilityModel:
+class LLMProbabilityModel(ProbabilityModel):
     """model to be plugged into AECompressor"""
 
     def __init__(
@@ -32,10 +36,11 @@ class LLMProbabilityModel:
         self.freq_total: int = 0
         self.cdfs = None
         self.input_ids = None
+        self.offset_mapping = None
 
-    def get_total(self, cdf_index: int):
+    def get_total(self, position: int):
         total = int(
-            self.cdfs[cdf_index][self.symbols[-1]]
+            self.cdfs[position][self.symbols[-1]]
         )  # the last element of the cdf array will be the total
         if total == 0:
             raise ValueError(
@@ -43,13 +48,13 @@ class LLMProbabilityModel:
             )
         return total
 
-    def get_low(self, symbol: int, cdf_index: int):
+    def get_low(self, symbol: int, position: int):
         if symbol == 0:
             return 0
-        return int(self.cdfs[cdf_index][symbol - 1])
+        return int(self.cdfs[position][symbol - 1])
 
-    def get_high(self, symbol: int, cdf_index: int):
-        return int(self.cdfs[cdf_index][symbol])
+    def get_high(self, symbol: int, position: int):
+        return int(self.cdfs[position][symbol])
 
     def update_table(self, symbol: int):
         self.freq[symbol] = self.freq.get(symbol, 0) + 1
@@ -58,7 +63,7 @@ class LLMProbabilityModel:
         self.context = []
         self.freq_total: int = 0
 
-    def find_correct_interval_binsearch(self, target: int, cdf_index: int):
+    def find_correct_interval_binsearch(self, target: int, position: int):
         symbols = self.symbols
 
         left = 0
@@ -66,13 +71,21 @@ class LLMProbabilityModel:
         result = 0
         while left <= right:
             mid = (left + right) // 2
-            low = self.get_low(mid, cdf_index)
+            low = self.get_low(mid, position)
             if low <= target:
                 result = mid
                 left = mid + 1
             else:
                 right = mid - 1
         return symbols[result]
+
+    @property
+    def input_ids(self) -> List[Union[int, str]]:
+        return getattr(self, "_input_ids", [])
+
+    @input_ids.setter
+    def input_ids(self, value: List[Union[int, str]]):
+        self._input_ids = value
 
     @torch.no_grad()
     def _next_token_cdf(self, input_ids: List[int]) -> Dict[int, float]:
@@ -234,7 +247,7 @@ class LLMProbabilityModel:
             forward_kwargs["attention_mask"] = torch.tensor(
                 attention_masks, dtype=torch.long, device=self.device
             )
-
+        print(forward_kwargs)
         with torch.autocast(device_type=self.device, dtype=torch.bfloat16):
             outputs = self.model(**forward_kwargs)
 
@@ -276,8 +289,16 @@ class LLMProbabilityModel:
         return cdf
 
     def _tokenize(self, dna_seq: str):
-        return self.tokenizer(dna_seq, add_special_tokens=False)["input_ids"]
-        return self.tokenizer.encode(dna_seq, return_tensors="pt").tolist()[0]
+        try:
+            tokenizer_output = self.tokenizer(
+                dna_seq, add_special_tokens=False, return_offsets_mapping=True
+            )
+            self.offset_mapping = tokenizer_output["offset_mapping"]
+            self.input_ids = tokenizer_output["input_ids"]
+        except NotImplementedError:
+            # Fallback for tokenizers that don't support return_offsets_mapping (hyenaDNA)
+            tokenizer_output = self.tokenizer(dna_seq, add_special_tokens=False)
+            self.input_ids = tokenizer_output["input_ids"]
 
     def compute_distributions(
         self,
@@ -286,12 +307,12 @@ class LLMProbabilityModel:
         batch_size: int = 32,
         max_context_len: int = 64,
     ):
-        input_ids = self._tokenize(dna_seq)
-        self.input_ids = input_ids
+        self._tokenize(dna_seq)
+
         self.cdfs = self._precompute_cdfs_batch(
-            input_ids, scale_factor, batch_size, max_context_len
+            self.input_ids, scale_factor, batch_size, max_context_len
         )
-        return len(input_ids)
+        return len(self.input_ids)
 
     @torch.no_grad()
     def compute_distributions_kv(
@@ -305,7 +326,7 @@ class LLMProbabilityModel:
         This version should be much faster than the batched sliding window (_precompute_cdfs_batch)
         with only a very small degradation in compression - when the kv cache resets, we are predicting context-free
         """
-        self.input_ids = self._tokenize(dna_seq)
+        self._tokenize(dna_seq)
 
         assert max_positions <= self.model.config.n_positions, (
             "max_positions is greater than the model's maximum"
@@ -374,7 +395,7 @@ class LLMProbabilityModel:
         token_ids,
         scale_factor: int,
         batch_size: int = 32,
-        max_context_len: int = 64,
+        max_context_len: int = 1024,
     ):
         contexts = [
             token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i]
