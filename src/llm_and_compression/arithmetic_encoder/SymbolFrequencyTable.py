@@ -1,7 +1,11 @@
 from typing import Dict, List, Tuple, Union
 
+from llm_and_compression.arithmetic_encoder.ProbabilityModelAbstract import (
+    ProbabilityModel,
+)
 
-class SymbolFrequencyTable:
+
+class SymbolFrequencyTable(ProbabilityModel):
     def __init__(
         self,
         symbols: List[Union[int, str]],
@@ -35,7 +39,15 @@ class SymbolFrequencyTable:
         self.prob = {
             symbol: freq / sum(self.freq.values()) for symbol, freq in self.freq.items()
         }
-        self.update_cum_freq()
+        self.cumulative_frequency = self.update_cum_freq()
+
+    @property
+    def input_ids(self) -> List[Union[int, str]]:
+        return getattr(self, "_input_ids", [])
+
+    @input_ids.setter
+    def input_ids(self, value: List[Union[int, str]]):
+        self._input_ids = value
 
     def _init_from_probs(self, probs: List[float]) -> None:
         """Initialize the table from probabilities."""
@@ -51,13 +63,14 @@ class SymbolFrequencyTable:
             cumsum += freq
         self.cumulative_frequency = cumulative_frequency
 
-    def get_total(self):
+    def get_total(self, position: int = 0) -> int:
+        # Position parameter ignored for static frequency table
         return self.cumulative_frequency[self.symbols[-1]][1]
 
-    def get_low(self, symbol):
+    def get_low(self, symbol: Union[int, str], position: int = 0) -> int:
         return self.cumulative_frequency[symbol][0]
 
-    def get_high(self, symbol):
+    def get_high(self, symbol: Union[int, str], position: int = 0) -> int:
         return self.cumulative_frequency[symbol][1]
 
     def update_table(self, symbol):
@@ -95,7 +108,9 @@ class SymbolFrequencyTable:
             prev_prob += prop
         return cumulative_frequency
 
-    def find_correct_interval(self, target: int):
+    def find_correct_interval_binsearch(
+        self, target: int, position: int = 0
+    ) -> Union[int, str]:
         symbols = list(self.cumulative_frequency.keys())
         ranges = list(self.cumulative_frequency.values())
 
