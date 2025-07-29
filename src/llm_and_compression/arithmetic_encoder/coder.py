@@ -4,15 +4,15 @@ from typing import Deque, List
 
 from tqdm import tqdm
 
-from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
-    LLMProbabilityModel,
+from llm_and_compression.arithmetic_encoder.ProbabilityModelAbstract import (
+    ProbabilityModel,
 )
 
 
 class Coder:
     def __init__(
         self,
-        probability_model: "LLMProbabilityModel",
+        probability_model: ProbabilityModel,
         state_bits: int = 64,
         reset_model_after_finish: bool = False,
     ):
@@ -23,14 +23,16 @@ class Coder:
         )
         self.max_range = (
             1 << state_bits
-        )  # The maximum range during coding which is 2^state_bits -> for 8 state_bits 1000000
-        self.top_bit = self.max_range >> 1
+        )  # The maximum range during coding which is 2^state_bits -> for 8 state_bits 1000000. It represents the "1" in the [0, 1) interval
+        self.top_bit = (
+            self.max_range >> 1
+        )  # A constant which I use to check if the MSB bits are the same. For 8 bits, this is 10000000 = 0.5
 
         self.state_mask = (
             self.max_range - 1
         )  # this is the maximum value that can be stored in self.state bits -> for 8 state bits: 01111111
         self.encoded_result: List[int] = []
-        self.low: int = 0  # 0000...0000
+        self.low: int = 0  # 0000...000...0000
         self.high: int = self.state_mask  # the interval is half-opened [low, high)
         # => the maximum value we can store in high is 0111...111 which is 1 if we imagine infinite trailing 1s
 
@@ -50,8 +52,8 @@ class Coder:
         new_range = (self.high + 1) - self.low
 
         low = self.low
-        self.low = low + symbol_frequency_low * new_range // total_frequency
-        self.high = low + symbol_frequency_high * new_range // total_frequency - 1
+        self.low = low + (symbol_frequency_low * new_range // total_frequency)
+        self.high = low + (symbol_frequency_high * new_range // total_frequency) - 1
 
         # Check for shift condition: MSB bits of low and high are the same
         msb_bit = self.max_range >> 1
@@ -63,7 +65,7 @@ class Coder:
         while (self.low & (~self.high) & (self.max_range >> 2)) != 0:
             self._handle_underflow_state(is_encoding)
 
-    def _handle_shift_state(self, is_encoding: bool):
+    def _handle_shift_state(self, is_encoding: bool) -> None:
         """
         we are checking if MSB of low and high are the same
         if they are the same, they form a common prefix which will never change
@@ -80,11 +82,11 @@ class Coder:
             encoded_bit = self.encoded.popleft() if len(self.encoded) else 0
             self.code = ((self.code << 1) & self.state_mask) | encoded_bit
         # new low gets shifted 0 to the end
-        #  new high gets shifted 1 to the end to keep it the maximum possible below the true high (high + 1)
+        # new high gets shifted 1 to the end to keep it the maximum possible below the true high (high + 1)
         self.low = (self.low << 1) & self.state_mask
         self.high = ((self.high << 1) & self.state_mask) | 1
 
-    def _handle_underflow_state(self, is_encoding: bool):
+    def _handle_underflow_state(self, is_encoding: bool) -> None:
         """
         This function handles the situation when the most significant bit (MSB) of 'low' is 0 and the MSB of 'high' is 1,
         while the second bit from the left of 'low' is 1 and the second bit of 'high' is 0.
@@ -122,8 +124,10 @@ class Coder:
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
     def encode(self, static=False) -> List[int]:
-        if self.prob_model.input_ids:
+        if self.prob_model.input_ids is not None:
             data = self.prob_model.input_ids
+        elif self.prob_model.input_ids == []:
+            return []
         else:
             raise ValueError("input data not provided")
         for i, symbol in tqdm(enumerate(data), desc="Compressing..."):
@@ -133,21 +137,35 @@ class Coder:
 
             self.process_symbol(total_freq, symbol_freq_low, symbol_freq_high)
             if not static:
-                ...
-                # self.prob_model.update_table(symbol)
+                self.prob_model.update_table(symbol)
         self.encoded_result.append(1)
-        if self.reset_model:
-            self.prob_model.reset_state()
-            self.low = 0
-            self.high = self.state_mask
-            self.underflow_counter: int = 0
+        # if self.reset_model:
+        #     self._reset_models_and_state()
         return self.encoded_result
+
+    def _reset_coder_state(self):
+        self.encoded_result: List[int] = []
+        self.low: int = 0
+        self.high: int = self.state_mask
+        self.underflow_counter: int = 0
+        self.encoded: Deque[int] = deque()
+        self.code: int = 0
+
+    def _reset_models_and_state(self):
+        self.prob_model.reset_state()
+        self.decoder_prob_model.reset_state()
+
+        self._reset_coder_state()
+        self.decoder_prob_model = copy.deepcopy(self.prob_model)
 
     def decode(self, encoded: List[int], encoded_len: int, static: bool = False):
         self.low: int = 0
         self.high: int = self.state_mask
         self.encoded = deque(encoded)
 
+        if encoded == [] or encoded_len == 0:
+            print("No encoded bits provided")
+            return ""
         for _ in range(self.state_bits):
             encoded_bit = self.encoded.popleft() if len(self.encoded) else 0
             self.code = self.code << 1 | encoded_bit
@@ -161,12 +179,7 @@ class Coder:
             result.append(symbol)
 
         if self.reset_model:
-            self.decoder_prob_model.reset_state()
-            self.low = 0
-            self.high = self.state_mask
-            self.underflow_counter: int = 0
-            self.encoded: Deque[int] = deque()
-            self.code: int = 0
+            self._reset_models_and_state()
         return result
 
     def _decode_symbol(self, decoded_symbol_index: int) -> int:
@@ -188,13 +201,17 @@ class Coder:
         return next_symbol
 
 
-# if __name__ == "__main__":
-#     input_data = "In the TV show Homeland, Max Piotrowski, played by Maury Sterling, meets a tragic end in Season 8, Episode 8 titled Threnody(s). Max, a loyal and invaluable member of Carrie Mathisons team, is captured by Taliban forces during a mission in Afghanistan. Despite Carrie's efforts to negotiate his release, Max is ultimately executed by Jalal Haqqani, the new leader of the Taliban, as a demonstration of power and a message to the United States. Max's death is a significant and emotional moment in the series, highlighting the perilous nature of their work and the personal sacrifices made by the characters."
-#     freq_table = SymbolFrequencyTable(list(set(input_data)))
-#     coder = Coder(freq_table)
-#
-#     res = coder.encode(input_data, False)
-#     print("".join(map(str, res)))
-#     decoded = coder.decode(res, len(input_data), False)
-#     print("".join(decoded))
-#     assert input_data == "".join(decoded)
+if __name__ == "__main__":
+    from llm_and_compression.arithmetic_encoder.SymbolFrequencyTable import (
+        SymbolFrequencyTable,
+    )
+
+    input_data = "In the TV show Homeland, Max Piotrowski, played by Maury Sterling, meets a tragic end in Season 8, Episode 8 titled Threnody(s). Max, a loyal and invaluable member of Carrie Mathisons team, is captured by Taliban forces during a mission in Afghanistan. Despite Carrie's efforts to negotiate his release, Max is ultimately executed by Jalal Haqqani, the new leader of the Taliban, as a demonstration of power and a message to the United States. Max's death is a significant and emotional moment in the series, highlighting the perilous nature of their work and the personal sacrifices made by the characters."
+    freq_table = SymbolFrequencyTable(list(set(input_data)))
+    freq_table.input_ids = list(input_data)
+    coder = Coder(freq_table)
+    res = coder.encode(False)
+    print("".join(map(str, res)))
+    decoded = coder.decode(res, len(input_data), False)
+    print("".join(decoded))
+    assert input_data == "".join(decoded)
