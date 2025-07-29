@@ -21,24 +21,15 @@ format:
 
 > This will be a running report of the "want todos", "need todos", "doings", and "dones". Over time, I hope that I will go from many "todos" and few "dones" to lots of "dones" and few "todos".
 
-
 # 1) Tasks
-Zadani:
-Úkolem studenta či studentky by mělo být:
 
-1. Otestovat existující jazykové modely, ať už natrénované na přirozeném jazyku či genomických sekvencích (DNABERT, DNABERT-2)
-
-2. Stanovit jejich kompresní poměr na lidském genomu (případně dalších organismů) a porovnat je s běžnými modely komprese (gzip, 7zip).
-
-3. Dále by mohlo být zajímavé zjistit, za jakou část komprese může tokenizer a za jakou samotný jazykový model.
-
-4. Protože na rozdíl od přirozeného jazyka se bude komprese jednotlivých částí genomu velmi lišit, mohlo by být zajímavé vyrobit "mapu informačního obsahu" napříč lidským genomem.
-
-5. Bonusovým úkolem by pak bylo otestovat, jestli lze takovouto mapu využít k zlepšení tréningu jazykového modelu (informačně hutnější úseky trénovat vícekrát).
-
+1.  Test existing genomic language models.
+2.  Determine their compression ratio on the human genome (or other organisms) and compare it with standard compression models (e.g., gzip, 7zip).
+3.  It could also be interesting to analyze how much of the compression is attributed to the tokenizer versus the language model itself.
+4.  Since, unlike natural language, the compressibility of different genomic regions will vary significantly, it might be interesting to create an "information content map" across the human genome.
+5.  As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).
 
 ## 1. Test existing language models trained on genomic sequences.
-
 
 ### DNAGPT2 pretraining
 
@@ -46,12 +37,12 @@ I'm pretraining a series of small GPT2-like models.
 
 The models have around $86 \text{M}$ parameters and differ in the size of their vocabulary.
 
-- [Model code](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py)
-- [Training loop](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/train.py)
+-   [Model code](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py)
+-   [Training loop](https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/train.py)
 
 #### Model parameters + hyperparameters
 
-```python
+``` python
 @dataclass
 class GPTConfig:
     block_size: int = 1024
@@ -62,20 +53,19 @@ class GPTConfig:
     model_type: str = "gpt2"
 ```
 
-- batch size: $2^{19}$ tokens (per GPT2 paper) - using gradient accumulation to achieve this with a single GPU
-  - micro batch size: $B = 128$ (running on H100)
-- cosine decay for learning rate scheduling
-  - max. learning rate: $8e^{-4}$
-    - warmed up linearly over $1000$ steps
-    - then decay over the course of the epoch
-- trained for a single epoch
+-   batch size: $2^{19}$ tokens (per GPT2 paper) - using gradient accumulation to achieve this with a single GPU
+    -   micro batch size: $B = 128$ (running on H100)
+-   cosine decay for learning rate scheduling
+    -   max. learning rate: $8e^{-4}$
+        -   warmed up linearly over $1000$ steps
+        -   then decay over the course of the epoch
+-   trained for a single epoch
 
 #### Dataset
 
 The models are pretrained on [DNABERT2 dataset](https://drive.google.com/file/d/1dSXJfwGpDSJ59ry9KAp8SugQLK35V83f/view)
 
->The multi-species genome dataset encompasses genomes from $135$ species, spread across $6$ categories. In total, this dataset includes $32.49\text{B}$ nucleotide bases, nearly
-$12$ times the volume of the human genome dataset. We exclude all sequences with N and retain only sequences that consist of A, T, C, and G.
+> The multi-species genome dataset encompasses genomes from $135$ species, spread across $6$ categories. In total, this dataset includes $32.49\text{B}$ nucleotide bases, nearly $12$ times the volume of the human genome dataset. We exclude all sequences with N and retain only sequences that consist of A, T, C, and G.
 
 ```{r}
 #| echo: FALSE
@@ -113,9 +103,7 @@ res <- sizes |> map(\(size) training_callout(size))
 
 ```
 
-
 ### Comparison of tokenizers
-
 
 ```{r}
 #| echo: false
@@ -134,23 +122,18 @@ def tokenizer_compression_ratio(n_bases: int, vocab_size: int, n_tokens: int):
 
 ```
 
-which compares a **fixed-length encoding of raw bases** to a **fixed-length encoding of token IDs**. 
+which compares a **fixed-length encoding of raw bases** to a **fixed-length encoding of token IDs**.
 
-e.g. for a sequence with $10 000$ bases and a tokenizer with vocabulary size of $1024$:
-- let's say that tokenizer produces $2327$ tokens
-- with a fixed-length encoding of $\log_2(1024) = 10$ bits we get the total size of $23270$. When we encode each base with $2$ bits, we arrive at $2 * 10 000 = 20 000$
-=> The token-encoded representation is bigger by $16.35\%$
+e.g. for a sequence with $10 000$ bases and a tokenizer with vocabulary size of $1024$: - let's say that tokenizer produces $2327$ tokens - with a fixed-length encoding of $\log_2(1024) = 10$ bits we get the total size of $23270$. When we encode each base with $2$ bits, we arrive at $2 * 10 000 = 20 000$ =\> The token-encoded representation is bigger by $16.35\%$
 
 `avg_bytes_per_token` of the tokenizer is $4.35$
 
-*   **Raw DNA cost**: The cost to store these $4.35$ bases is $4.35 \text{ bases } * 2 \text{ bits/base } = 8.7$ bits.
-*   **Token ID cost**: The cost to store the single token representing them is $1 \text{ token } * 10 \text{ bits/token } = 10$ bits.
+-   **Raw DNA cost**: The cost to store these $4.35$ bases is $4.35 \text{ bases } * 2 \text{ bits/base } = 8.7$ bits.
+-   **Token ID cost**: The cost to store the single token representing them is $1 \text{ token } * 10 \text{ bits/token } = 10$ bits.
 
 So the tokenized representation is clearly larger.
 
-
-When we train tokenizers with larger vocabulary, the cost per token `log_2(vocab_size)` logarithmically increases. The average number of encoded bases by the tokens also increase (larger tokens) but more slowly => having tokenizer with larger vocabulary is wasteful in this point of view.
-
+When we train tokenizers with larger vocabulary, the cost per token `log_2(vocab_size)` logarithmically increases. The average number of encoded bases by the tokens also increase (larger tokens) but more slowly =\> having tokenizer with larger vocabulary is wasteful in this point of view.
 
 When looking at the compression achieved on the Arabidopsis chromosome 1 (TAIR 1) - data on which the model was not trained, we see that the model with the smallest vocabulary achieves the best results.
 
@@ -165,4 +148,85 @@ df
 import polars as pl
 
 dt = pl.read_csv("../results/tokenizers_report.csv")
+```
+
+```{r}
+#| echo: FALSE
+
+tokenizer_callout <- function(vocab_size) {
+  text <- sprintf(
+    "::: {.callout-note appearance='minimal' collapse='true'}
+## %s
+
+
+![tokenizer_histogram](../results/tokenizer_histogram_%s.png){.lightbox}
+
+
+:::", 
+    vocab_size, vocab_size
+  )
+  
+  cat(text, "\n\n")
+}
+
+```
+
+#### Histograms of token lengths
+
+```{r}
+#| echo: false
+#| results: asis
+sizes <- list(128, 256, 512, 1024, 2048, 4096)
+res <- sizes |> map(\(size) tokenizer_callout(size))
+```
+
+### Compression on human genome (hg38)
+
+
+
+```{python}
+human_df = pl.read_csv("../results/human.csv")
+human_df
+```
+
+
+```{python}
+
+from plotnine import ggplot, aes, geom_bar, labs, coord_flip, theme_classic, theme_minimal, theme, element_text
+
+human_df = human_df.with_columns(
+    name = pl.col("name").str.replace("_compress_level_9", "")
+)
+
+# Create properly ordered chromosome list
+unique_chr = human_df["name"].unique().to_list()
+sorted_chromosomes = sorted(unique_chr, key=lambda x: x.replace('chr', ''))
+
+# Method 1: Use pl.Enum with predefined categories (Recommended)
+human_df = human_df.with_columns(
+    pl.col("name").cast(pl.Enum(sorted_chromosomes))
+)
+
+
+plot = (
+    ggplot(human_df, aes(x='name', y='bpb', fill='method'))
+    + geom_bar(stat='identity', position='dodge')
+    + geom_hline(yintercept=2, color='red', linetype='dashed', size=1) 
+    + labs(
+        title='Bits per Base (Byte) Ratio by Chromosome and Method',
+        x='Chromosome Name',
+        y='Bits per Base',
+        fill='Method'
+    )
+    
+    + theme_minimal()
+    
+    + theme(
+        axis_text_x=element_text(rotation=45, hjust=1),
+        figure_size=(14, 7)
+    )
+)
+
+# Print the plot
+plot.show()
 ```
