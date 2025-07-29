@@ -1,7 +1,48 @@
 from typing import Iterable
 
 import numpy as np
+import polars as pl
 import torch
+
+from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
+    LLMProbabilityModel,
+)
+
+
+def information_content_per_token(llm_prob_model: LLMProbabilityModel):
+    results = []
+    for i, token_id in enumerate(llm_prob_model.input_ids):
+        cdf_for_this_step = llm_prob_model.cdfs[i]
+
+        total_freq = int(cdf_for_this_step[-1])
+
+        high = int(cdf_for_this_step[token_id])
+        low = int(cdf_for_this_step[token_id - 1]) if token_id > 0 else 0
+
+        probability = (high - low) / total_freq
+
+        information_content = -np.log2(probability)
+        results.append(information_content)
+    return np.array(results)
+
+
+def compute_information_content(
+    llm_prob_model: LLMProbabilityModel, chrom_name: str
+) -> pl.DataFrame:
+    inf_content = information_content_per_token(llm_prob_model)
+    offsets = llm_prob_model.offset_mapping
+
+    # basically bedgraph where the value is information content
+    data = pl.DataFrame(
+        {
+            "chrom": chrom_name,
+            "start": [offset[0] for offset in offsets],
+            "end": [offset[1] for offset in offsets],
+            "value": inf_content,
+        }
+    )
+    data = data.filter(pl.col("start") < pl.col("end"))
+    return data
 
 
 # https://en.wikipedia.org/wiki/Lempel%E2%80%93Ziv_complexity
