@@ -5,48 +5,43 @@ from pathlib import Path
 import fire
 import polars as pl
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
+from llm_and_compression.arithmetic_encoder.compress import compress
 from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
     LLMProbabilityModel,
 )
+from llm_and_compression.utils.hub import get_model, get_tokenizer
 from llm_and_compression.utils.io import read_fasta, write_stats
 from llm_and_compression.utils.metrics import (
     bits_per_base,
     compression_percentage,
 )
-from llm_and_compression.utils.sequence_complexity import seq_complexity, seq_entropy
+from llm_and_compression.utils.sequence_complexity import (
+    compute_information_content,
+    seq_complexity,
+    seq_entropy,
+)
+
+"""
+USAGE:
+uv run compress_fasta.py ../../data/human_chr20.fasta ../../results/human.csv --run_name chr20 --method LLM --hf_model_repo vojtam/DNAGPT2_128
+
+"""
+
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
-
-
-def get_model(hf_model_repo: str) -> AutoModelForCausalLM:
-    print("-> Getting the model")
-    model = AutoModelForCausalLM.from_pretrained(hf_model_repo)
-    model.eval()
-    model = model.to(DEVICE)
-    model = torch.compile(model, mode="max-autotune")
-    return model
-
-
-def get_tokenizer(hf_model_repo: str) -> None:
-    tokenizer = AutoTokenizer.from_pretrained(hf_model_repo)
-
-    tokenizer.pad_token = "[PAD]"
-    tokenizer.pad_token_id = tokenizer.convert_tokens_to_ids("[PAD]")
-    return tokenizer
 
 
 def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
     dna_seq_bytes = dna_seq.encode("ascii")
 
     print("-> Compressing the sequence")
-    compressed = gzip.compress(dna_seq_bytes)  # compressed bytes
+    compressed = gzip.compress(dna_seq_bytes, compresslevel=9)  # compressed bytes
 
     compressed_size_bits = len(compressed) * 8
-
+    print(compressed_size_bits)
     print("-> computing statistics")
     comp_percentage = compression_percentage(compressed_size_bits, dna_seq)
     bpb = bits_per_base(compressed_size_bits, len(dna_seq))
@@ -71,32 +66,80 @@ def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
     write_stats(run_df, Path(output_table_path))
 
 
-def compress_LLM(
+def compress_hyena(
     dna_seq: str,
     output_table_path: str | Path,
     run_name: str,
-    hf_model_repo: str,
+    repo_name: str = "LongSafari/hyenadna-medium-160k-seqlen-hf",
 ):
-    model = get_model(hf_model_repo)
-    tokenizer = get_tokenizer(hf_model_repo)
+    # max_length = 160_000
+
+    tokenizer = get_tokenizer(repo_name, False)
+    model = get_model(repo_name, DEVICE, bfloat16=True)
 
     llm_prob_model = LLMProbabilityModel(model, tokenizer, DEVICE)
-    print("-> tokenizing the sequence and computing the distributions")
-    uncompressed_len = llm_prob_model.compute_distributions(dna_seq, 35000, 1024)
+    uncompressed_len = llm_prob_model.compute_distributions(
+        dna_seq, scale_factor=35000, batch_size=64, max_context_len=1024
+    )
 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
 
-    print("-> Encoding the sequence")
     compressed = coder.encode()
     decompressed = coder.decode(compressed, uncompressed_len)
+    decompressed = [int(tok_id) for tok_id in decompressed]
+    decompressed_seq = tokenizer.decode(decompressed)
 
-    assert llm_prob_model.input_ids == decompressed
-    print("-> computing statistics")
+    assert dna_seq == decompressed_seq
     comp_percentage = compression_percentage(len(compressed), dna_seq)
     bpb = bits_per_base(len(compressed), len(dna_seq))
+    complexity = seq_complexity(dna_seq)
+    entropy = seq_entropy(dna_seq)
+
     entropy = seq_entropy(dna_seq)
 
     complexity = seq_complexity(dna_seq)
+
+    run_df = pl.DataFrame(
+        {
+            "name": run_name,
+            "timestamp": dt.datetime.now(),
+            "method": "LLM",
+            "model": repo_name,
+            "len_raw": len(dna_seq),
+            "n_tokens": uncompressed_len,
+            "seq_complexity": complexity,
+            "seq_entropy": entropy,
+            "bpb": bpb,
+            "compression_percentage": comp_percentage,
+        }
+    )
+    print(f"-> writing encoding statistics into {output_table_path}")
+    write_stats(run_df, Path(output_table_path))
+
+
+def compress_LLM(
+    dna_seq: str,
+    output_table_path: str | None,
+    run_name: str,
+    hf_model_repo: str,
+    information_content_output_path: Path | None,
+):
+    model = get_model(hf_model_repo, DEVICE)
+    tokenizer = get_tokenizer(hf_model_repo)
+    uncompressed_len = len(tokenizer.encode(dna_seq))
+
+    compressed_bits, llm_prob_model = compress(dna_seq, model, tokenizer, DEVICE)
+
+    comp_percentage = compression_percentage(len(compressed_bits), dna_seq)
+    bpb = bits_per_base(len(compressed_bits), len(dna_seq))
+    entropy = seq_entropy(dna_seq)
+    complexity = seq_complexity(dna_seq)
+
+    if information_content_output_path:
+        inf_content_df = compute_information_content(llm_prob_model, run_name)
+        inf_content_df.write_csv(
+            information_content_output_path, separator="\t", include_header=False
+        )
 
     run_df = pl.DataFrame(
         {
@@ -112,23 +155,24 @@ def compress_LLM(
             "compression_percentage": comp_percentage,
         }
     )
-
-    print(f"-> writing encoding statistics into {output_table_path}")
-    write_stats(run_df, Path(output_table_path))
+    print(run_df)
+    if output_table_path:
+        print(f"-> writing encoding statistics into {output_table_path}")
+        write_stats(run_df, Path(output_table_path))
 
 
 def compress_fasta(
     fasta_path: str,
-    output_table_path: str | Path,
+    output_table_path: str | None = None,
     run_name: str | None = None,
     method: str = "LLM",
     use_fasta_header: bool = False,
     hf_model_repo: str | None = None,
+    information_content_path: str | None = None,
 ) -> None:
     dna_seq, header = read_fasta(Path(fasta_path))
-    # dna_seq = dna_seq[:500000]
 
-    if use_fasta_header or run_name is None:
+    if (use_fasta_header or run_name is None) and header is not None:
         name = header.replace(" ", "_")
     else:
         name = run_name
@@ -139,9 +183,17 @@ def compress_fasta(
                 "no huggingface repo string was supplied. For compression with LLM, HF model is needed"
             )
 
-        compress_LLM(dna_seq, output_table_path, name, hf_model_repo)
+        compress_LLM(
+            dna_seq,
+            output_table_path,
+            name,
+            hf_model_repo,
+            Path(information_content_path),
+        )
     elif method == "gzip":
         compress_gzip(dna_seq, output_table_path, name)
+    elif method == "hyena":
+        compress_hyena(dna_seq, output_table_path, name)
 
 
 if __name__ == "__main__":

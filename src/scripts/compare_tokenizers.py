@@ -3,7 +3,7 @@ from pathlib import Path
 
 import polars as pl
 import torch
-from datasets import Dataset, load_dataset
+from datasets import Dataset
 from mizani.formatters import percent_format
 from plotnine import (
     aes,
@@ -22,10 +22,12 @@ from scipy.stats import entropy
 from transformers import AutoTokenizer
 
 from llm_and_compression.arithmetic_encoder.compress import compress
-from llm_and_compression.utils.hub import get_model, get_tokenizer
+from llm_and_compression.utils.hub import get_hg_dna_dataset, get_model, get_tokenizer
 from llm_and_compression.utils.io import read_fasta, write_stats
 from llm_and_compression.utils.metrics import (
+    bits_per_base,
     bytes_per_token,
+    compression_percentage,
     compute_perplexity,
     tokenizer_compression_percentage_batch,
     vocabulary_coverage,
@@ -121,18 +123,6 @@ def make_histogram(token_lens_df: pl.DataFrame, vocab_size: int):
     return plot
 
 
-def get_dataset():
-    """Loads the Human DNA dataset and removes "N" characters from sequences."""
-    dataset = load_dataset("simecek/Human_DNA_v0", split="train")
-
-    def remove_N(row):
-        row["Seq"] = row["Seq"].replace("N", "")
-        return row
-
-    dataset = dataset.map(remove_N).filter(lambda example: len(example["Seq"]) > 0)
-    return dataset
-
-
 def compute_tokenization_compression(tokenizer: AutoTokenizer, sequences: list[str]):
     res = tokenizer(sequences, padding=True, return_tensors="pt")
 
@@ -193,7 +183,9 @@ def run_pipeline(
     tair1_seq, _ = read_fasta(tair1_path)
 
     mean_compression_percent = compute_tokenization_compression(tokenizer, sequences)
-    ae_compression_percent, bpb = compress(tair1_seq, model, tokenizer, device, 1024)
+    compressed_bits, _ = compress(tair1_seq, model, tokenizer, device, 1024)
+    ae_comp_percentage = compression_percentage(len(compressed_bits), tair1_seq)
+    bpb = bits_per_base(len(compressed_bits), len(tair1_seq))
     perplexity = compute_perplexity(model, tair1_seq, tokenizer, device)
 
     b_per_token = avg_bytes_per_token(tokenizer, sequences)
@@ -207,7 +199,7 @@ def run_pipeline(
         {
             "vocab_size": vocab_size,
             "mean_tokenizer_compression_%": mean_compression_percent,
-            "tair1_ae_compression_%": ae_compression_percent,
+            "tair1_ae_compression_%": ae_comp_percentage,
             "tair1_bpb": bpb,
             "tair1_perplexity": perplexity,
             "avg_bytes_per_token": b_per_token,
@@ -222,8 +214,8 @@ def run_pipeline(
 
 
 sizes = [2**exponent for exponent in range(11, 14, 1)]  # 128 up to 8192
-sizes = [1024]
-dataset = get_dataset()
+sizes = [16]
+dataset = get_hg_dna_dataset()
 sequences = get_sequences(dataset)
 
 random.seed = 42
