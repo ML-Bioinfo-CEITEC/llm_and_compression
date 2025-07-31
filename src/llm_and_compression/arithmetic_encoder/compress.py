@@ -20,7 +20,7 @@ def compress(
         assert context_size <= model.config.n_positions
     llm_prob_model = GPTProbabilityModel(model, tokenizer, device)
     print("-> tokenizing the sequence and computing the distributions")
-    uncompressed_len = llm_prob_model.compute_distributions_kv(
+    uncompressed_len = llm_prob_model.compute_token_distributions(
         dna_seq, max_positions=context_size
     )
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
