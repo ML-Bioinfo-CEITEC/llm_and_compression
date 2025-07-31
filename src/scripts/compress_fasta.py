@@ -8,8 +8,8 @@ import torch
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.compress import compress
-from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
-    LLMProbabilityModel,
+from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
+    GPTProbabilityModel,
 )
 from llm_and_compression.utils.hub import get_model, get_tokenizer
 from llm_and_compression.utils.io import read_fasta, write_stats
@@ -72,14 +72,12 @@ def compress_hyena(
     run_name: str,
     repo_name: str = "LongSafari/hyenadna-medium-160k-seqlen-hf",
 ):
-    # max_length = 160_000
-
     tokenizer = get_tokenizer(repo_name, False)
     model = get_model(repo_name, DEVICE, bfloat16=True)
 
-    llm_prob_model = LLMProbabilityModel(model, tokenizer, DEVICE)
+    llm_prob_model = GPTProbabilityModel(model, tokenizer, DEVICE)
     uncompressed_len = llm_prob_model.compute_distributions(
-        dna_seq, scale_factor=35000, batch_size=64, max_context_len=1024
+        dna_seq, batch_size=64, max_context_len=2**10
     )
 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
@@ -103,7 +101,7 @@ def compress_hyena(
         {
             "name": run_name,
             "timestamp": dt.datetime.now(),
-            "method": "LLM",
+            "method": "HyenaDNA",
             "model": repo_name,
             "len_raw": len(dna_seq),
             "n_tokens": uncompressed_len,
@@ -113,8 +111,10 @@ def compress_hyena(
             "compression_percentage": comp_percentage,
         }
     )
-    print(f"-> writing encoding statistics into {output_table_path}")
-    write_stats(run_df, Path(output_table_path))
+
+    if output_table_path:
+        print(f"-> writing encoding statistics into {output_table_path}")
+        write_stats(run_df, Path(output_table_path))
 
 
 def compress_LLM(
@@ -159,6 +159,7 @@ def compress_LLM(
     if output_table_path:
         print(f"-> writing encoding statistics into {output_table_path}")
         write_stats(run_df, Path(output_table_path))
+    return run_df
 
 
 def compress_fasta(

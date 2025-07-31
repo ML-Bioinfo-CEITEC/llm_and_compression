@@ -4,8 +4,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
-from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
-    LLMProbabilityModel,
+from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
+    GPTProbabilityModel,
 )
 from llm_and_compression.utils.hub import get_model, get_tokenizer
 
@@ -26,7 +26,7 @@ class TestLLMCoder(unittest.TestCase):
 class TestDNAEncoding(TestLLMCoder):
     def test_ACGT(self):
         seq = "ACGT"
-        llm_prob_model = LLMProbabilityModel(self.model, self.tokenizer, DEVICE)
+        llm_prob_model = GPTProbabilityModel(self.model, self.tokenizer, DEVICE)
 
         uncompressed_len = llm_prob_model.compute_distributions_kv(seq)
 
