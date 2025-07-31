@@ -4,12 +4,12 @@ import numpy as np
 import polars as pl
 import torch
 
-from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
-    LLMProbabilityModel,
+from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
+    GPTProbabilityModel,
 )
 
 
-def information_content_per_token(llm_prob_model: LLMProbabilityModel):
+def information_content_per_token(llm_prob_model: GPTProbabilityModel):
     results = []
     for i, token_id in enumerate(llm_prob_model.input_ids):
         cdf_for_this_step = llm_prob_model.cdfs[i]
@@ -27,7 +27,7 @@ def information_content_per_token(llm_prob_model: LLMProbabilityModel):
 
 
 def compute_information_content(
-    llm_prob_model: LLMProbabilityModel, chrom_name: str
+    llm_prob_model: GPTProbabilityModel, chrom_name: str
 ) -> pl.DataFrame:
     inf_content = information_content_per_token(llm_prob_model)
     offsets = llm_prob_model.offset_mapping

@@ -1,8 +1,8 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
-from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
-    LLMProbabilityModel,
+from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
+    GPTProbabilityModel,
 )
 
 
@@ -12,15 +12,16 @@ def compress(
     tokenizer: AutoTokenizer,
     device: str,
     context_size=1024,
-) -> tuple[list[int], LLMProbabilityModel]:
+) -> tuple[list[int], GPTProbabilityModel]:
     """
     Runs the compression pipeline on a given DNA sequence, using given tokenizer and language model
     """
-    assert context_size <= model.config.n_positions
-    llm_prob_model = LLMProbabilityModel(model, tokenizer, device)
+    if model.config is not None:
+        assert context_size <= model.config.n_positions
+    llm_prob_model = GPTProbabilityModel(model, tokenizer, device)
     print("-> tokenizing the sequence and computing the distributions")
     uncompressed_len = llm_prob_model.compute_distributions_kv(
-        dna_seq, 35000, context_size
+        dna_seq, max_positions=context_size
     )
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
     print("-> Encoding the sequence")

@@ -1,9 +1,6 @@
 import pandas as pd
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
-from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
-    LLMProbabilityModel,
-)
 from llm_and_compression.utils.metrics import compression_percentage
 from llm_and_compression.utils.sequence_complexity import LZcomplexity, seq_complexity
 
@@ -17,7 +14,7 @@ def run_pipeline(
     compute_seq_complexity=True,
     compute_LZ_complexity=True,
 ):
-    llm_prob_model = LLMProbabilityModel(model, tokenizer, device)
+    llm_prob_model = GPTProbabilityModel(model, tokenizer, device)
 
     uncompressed_len = llm_prob_model.compute_distributions(
         dna_sequence, 35000, batch_size
