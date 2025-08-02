@@ -1,0 +1,5247 @@
+{
+  "version": "1.0",
+  "truncation": null,
+  "padding": null,
+  "added_tokens": [
+    {
+      "id": 0,
+      "content": "<unk>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 2,
+      "content": "<|endoftext|>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 512,
+      "content": "[PAD]",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    }
+  ],
+  "normalizer": null,
+  "pre_tokenizer": {
+    "type": "ByteLevel",
+    "add_prefix_space": false,
+    "trim_offsets": true,
+    "use_regex": true
+  },
+  "post_processor": {
+    "type": "ByteLevel",
+    "add_prefix_space": true,
+    "trim_offsets": false,
+    "use_regex": true
+  },
+  "decoder": {
+    "type": "ByteLevel",
+    "add_prefix_space": true,
+    "trim_offsets": true,
+    "use_regex": true
+  },
+  "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": null,
+    "continuing_subword_prefix": "",
+    "end_of_word_suffix": "",
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false,
+    "vocab": {
+      "<unk>": 0,
+      "[PAD]": 1,
+      "<|endoftext|>": 2,
+      "AA": 3,
+      "TT": 4,
+      "TG": 5,
+      "AG": 6,
+      "CC": 7,
+      "TC": 8,
+      "AC": 9,
+      "GG": 10,
+      "ATT": 11,
+      "AT": 12,
+      "ATG": 13,
+      "GC": 14,
+      "TAA": 15,
+      "ACC": 16,
+      "AAAA": 17,
+      "TCC": 18,
+      "ATC": 19,
+      "AGC": 20,
+      "TTC": 21,
+      "AGG": 22,
+      "AAG": 23,
+      "AAC": 24,
+      "TGC": 25,
+      "TTTT": 26,
+      "TGG": 27,
+      "TTG": 28,
+      "TAC": 29,
+      "TAG": 30,
+      "TATT": 31,
+      "CCC": 32,
+      "TAT": 33,
+      "TGTG": 34,
+      "GGC": 35,
+      "AGAG": 36,
+      "ACAC": 37,
+      "AAAG": 38,
+      "GGG": 39,
+      "TTTC": 40,
+      "ATAA": 41,
+      "TTTG": 42,
+      "TATG": 43,
+      "ATTC": 44,
+      "ACAG": 45,
+      "TCTC": 46,
+      "AAAC": 47,
+      "TTCC": 48,
+      "AATG": 49,
+      "TCTG": 50,
+      "ATTG": 51,
+      "TCCC": 52,
+      "ATGG": 53,
+      "ATGC": 54,
+      "AATT": 55,
+      "AAGG": 56,
+      "ATCC": 57,
+      "ACTG": 58,
+      "AGCC": 59,
+      "ACCC": 60,
+      "AGTG": 61,
+      "AGGC": 62,
+      "ACG": 63,
+      "AAGC": 64,
+      "TAAC": 65,
+      "ATAT": 66,
+      "AGGG": 67,
+      "TTGG": 68,
+      "TATC": 69,
+      "TAAG": 70,
+      "AACC": 71,
+      "TTGC": 72,
+      "TGGG": 73,
+      "AATC": 74,
+      "ATAC": 75,
+      "TACC": 76,
+      "TGCC": 77,
+      "TCG": 78,
+      "TAGC": 79,
+      "ATAG": 80,
+      "ATTTT": 81,
+      "TCAG": 82,
+      "TGGC": 83,
+      "AAAAC": 84,
+      "TCTT": 85,
+      "TAGG": 86,
+      "TCAC": 87,
+      "AAATT": 88,
+      "ATATT": 89,
+      "AATAA": 90,
+      "ACTT": 91,
+      "AAAAG": 92,
+      "TGAG": 93,
+      "AAATG": 94,
+      "TGTT": 95,
+      "TTTTG": 96,
+      "AGTT": 97,
+      "AGAC": 98,
+      "AAAT": 99,
+      "GCC": 100,
+      "AGAA": 101,
+      "ACTC": 102,
+      "TGTC": 103,
+      "TTTTC": 104,
+      "TTTAA": 105,
+      "AGTC": 106,
+      "TGAC": 107,
+      "AAATC": 108,
+      "TTAC": 109,
+      "CCCC": 110,
+      "TGAA": 111,
+      "TATTC": 112,
+      "TTATT": 113,
+      "ACAA": 114,
+      "ATATG": 115,
+      "GCG": 116,
+      "GGGG": 117,
+      "ATTTC": 118,
+      "TTAA": 119,
+      "TTTCC": 120,
+      "CCG": 121,
+      "TTAG": 122,
+      "ACATT": 123,
+      "AAAGC": 124,
+      "TATTG": 125,
+      "TGGCC": 126,
+      "TGTAA": 127,
+      "AATTC": 128,
+      "AGGCC": 129,
+      "ATAAAA": 130,
+      "AAACC": 131,
+      "ATATC": 132,
+      "AGAAG": 133,
+      "ATAAC": 134,
+      "TCCCC": 135,
+      "AGATG": 136,
+      "ATTCC": 137,
+      "TCTTC": 138,
+      "AAAGG": 139,
+      "AGCG": 140,
+      "AAAAAAAA": 141,
+      "GGCC": 142,
+      "TCTCC": 143,
+      "ACATG": 144,
+      "AATAC": 145,
+      "AACG": 146,
+      "AAGCC": 147,
+      "GGGC": 148,
+      "TCATT": 149,
+      "TTTGC": 150,
+      "TTTTTTTT": 151,
+      "AGGAG": 152,
+      "TTGCC": 153,
+      "ATGGC": 154,
+      "ATCG": 155,
+      "ACTGC": 156,
+      "ATTTG": 157,
+      "ACAGC": 158,
+      "ATCCC": 159,
+      "ACCCC": 160,
+      "AGTAA": 161,
+      "TTTAC": 162,
+      "AATGC": 163,
+      "TCTGC": 164,
+      "ATGCC": 165,
+      "TTCCC": 166,
+      "TTCG": 167,
+      "AGAAC": 168,
+      "ACCG": 169,
+      "ATAAG": 170,
+      "AATAG": 171,
+      "ATTGC": 172,
+      "AAGGC": 173,
+      "TATGC": 174,
+      "TTTAG": 175,
+      "AATTG": 176,
+      "TGGGC": 177,
+      "AATTTT": 178,
+      "ACTTC": 179,
+      "ACTCC": 180,
+      "TGGAG": 181,
+      "ACTAA": 182,
+      "TGAAG": 183,
+      "TGTTC": 184,
+      "TGTGC": 185,
+      "ATCTC": 186,
+      "ACAAC": 187,
+      "TGATG": 188,
+      "TATCC": 189,
+      "AGAGC": 190,
+      "TATGG": 191,
+      "ACATC": 192,
+      "ATTTAA": 193,
+      "AGTTC": 194,
+      "AGAGG": 195,
+      "TGTCC": 196,
+      "AATGG": 197,
+      "TCAGC": 198,
+      "TTTGG": 199,
+      "ATAGC": 200,
+      "ACACC": 201,
+      "TCTAA": 202,
+      "AACCC": 203,
+      "ACGC": 204,
+      "ATGGG": 205,
+      "ATACC": 206,
+      "AATCC": 207,
+      "AGAAAA": 208,
+      "ACACACAC": 209,
+      "TGTTG": 210,
+      "ACAGG": 211,
+      "AAGGG": 212,
+      "TGGGG": 213,
+      "ATTTTC": 214,
+      "TGAAC": 215,
+      "TTTATT": 216,
+      "TGTGTGTG": 217,
+      "AATAT": 218,
+      "TGCG": 219,
+      "AAATAA": 220,
+      "TCATC": 221,
+      "ATTGG": 222,
+      "TGTGG": 223,
+      "AGCCC": 224,
+      "ACAAG": 225,
+      "ACGG": 226,
+      "TGCCC": 227,
+      "TACG": 228,
+      "TGTAG": 229,
+      "ACTTG": 230,
+      "AATATT": 231,
+      "AGGGC": 232,
+      "TCTTG": 233,
+      "TGAGC": 234,
+      "TGAGG": 235,
+      "TTAAAA": 236,
+      "TTGGC": 237,
+      "TCATG": 238,
+      "TACCC": 239,
+      "TGACC": 240,
+      "TCCG": 241,
+      "TTAAC": 242,
+      "TTATG": 243,
+      "TCACC": 244,
+      "TCAGG": 245,
+      "AGACC": 246,
+      "AGATT": 247,
+      "TCTGG": 248,
+      "ACAAAA": 249,
+      "AGTGC": 250,
+      "TGATT": 251,
+      "AGATC": 252,
+      "TCGC": 253,
+      "ACTAC": 254,
+      "TAATAA": 255,
+      "ACTGG": 256,
+      "TTAAG": 257,
+      "AGGGG": 258,
+      "TCAAC": 259,
+      "AGTGG": 260,
+      "TTATC": 261,
+      "AGTAG": 262,
+      "TCAAG": 263,
+      "TTTAT": 264,
+      "AGTTG": 265,
+      "TTTTCC": 266,
+      "TTGGG": 267,
+      "AGTCC": 268,
+      "ATAGG": 269,
+      "TGTAC": 270,
+      "ATTATT": 271,
+      "TAGCC": 272,
+      "TGATC": 273,
+      "TGAAAA": 274,
+      "TGTTTT": 275,
+      "TCGG": 276,
+      "TCTAC": 277,
+      "TTACC": 278,
+      "TAGGC": 279,
+      "AGTAC": 280,
+      "TAACC": 281,
+      "ATATAA": 282,
+      "ATTTTG": 283,
+      "ATATATAT": 284,
+      "TAAGC": 285,
+      "TAAGG": 286,
+      "TTAGC": 287,
+      "TCTAG": 288,
+      "AAAGAG": 289,
+      "TCTTTT": 290,
+      "ACTAG": 291,
+      "ATTTTTT": 292,
+      "AATTTC": 293,
+      "ACTTTT": 294,
+      "TCAAAA": 295,
+      "AGAGAGAG": 296,
+      "AAATTC": 297,
+      "AAACAC": 298,
+      "▁C": 299,
+      "ATAAAG": 300,
+      "AGTTTT": 301,
+      "ATATTC": 302,
+      "TAGGG": 303,
+      "TTAGG": 304,
+      "ACAGAG": 305,
+      "TCTCTCTC": 306,
+      "AAACAG": 307,
+      "TTCTTC": 308,
+      "AAATAC": 309,
+      "TGTAT": 310,
+      "TCCTCC": 311,
+      "TTTGGG": 312,
+      "AAATGC": 313,
+      "AGCAGC": 314,
+      "GGCG": 315,
+      "AAAAGC": 316,
+      "AAAATAA": 317,
+      "ATTTCC": 318,
+      "TCTGCC": 319,
+      "AGAAAG": 320,
+      "TGTATT": 321,
+      "CCCG": 322,
+      "AAACG": 323,
+      "AAATTG": 324,
+      "AAAACC": 325,
+      "AATTTG": 326,
+      "AGGAAG": 327,
+      "ATATTG": 328,
+      "ATACAC": 329,
+      "TCTTTC": 330,
+      "TCTGTG": 331,
+      "TAAAAC": 332,
+      "TGCTGC": 333,
+      "ACAGGC": 334,
+      "AAAAGG": 335,
+      "TCAGCC": 336,
+      "TTTGTG": 337,
+      "AGGAGG": 338,
+      "ACAGGG": 339,
+      "AAATGG": 340,
+      "ATTTAC": 341,
+      "AAGAAG": 342,
+      "TTCTCC": 343,
+      "TAAATG": 344,
+      "TGTTTC": 345,
+      "AACAAC": 346,
+      "AAAGGC": 347,
+      "TATATT": 348,
+      "ACAGCC": 349,
+      "TCTTCC": 350,
+      "▁G": 351,
+      "TGTCTC": 352,
+      "AATATG": 353,
+      "AAAGCC": 354,
+      "ACTTTC": 355,
+      "ACGCC": 356,
+      "AAATCC": 357,
+      "TTTTGC": 358,
+      "AATAAC": 359,
+      "AATGTG": 360,
+      "AGAGGC": 361,
+      "ACTGTG": 362,
+      "TTCTC": 363,
+      "TTTATG": 364,
+      "ATTTATT": 365,
+      "AATATC": 366,
+      "TTTTTAA": 367,
+      "TTTGCC": 368,
+      "AGTTTC": 369,
+      "GCGC": 370,
+      "TTTTGG": 371,
+      "AAAGGG": 372,
+      "ATACAG": 373,
+      "AGAGGG": 374,
+      "ACTAT": 375,
+      "ATGTAA": 376,
+      "TTCCCC": 377,
+      "TTGTTG": 378,
+      "ATTTGC": 379,
+      "TTTCCC": 380,
+      "AAGAAC": 381,
+      "AGAAGG": 382,
+      "TTCTG": 383,
+      "AAATAG": 384,
+      "AGTGGC": 385,
+      "ATATGC": 386,
+      "AGTAT": 387,
+      "AATGGC": 388,
+      "TGAGGC": 389,
+      "ACAAAG": 390,
+      "ATACTG": 391,
+      "AAATATT": 392,
+      "TTGGCC": 393,
+      "AGAAAC": 394,
+      "ATGATG": 395,
+      "AAACCC": 396,
+      "TAAAAG": 397,
+      "ACCACC": 398,
+      "TCCCAGC": 399,
+      "AGAGCC": 400,
+      "AGTATT": 401,
+      "ATCATC": 402,
+      "AATTGC": 403,
+      "TTTATC": 404,
+      "GGGCC": 405,
+      "ACATTC": 406,
+      "ACACG": 407,
+      "TGTTTG": 408,
+      "TCTGGG": 409,
+      "TTATAA": 410,
+      "TCTCCC": 411,
+      "ACTATT": 412,
+      "TTCTGC": 413,
+      "ATCTCC": 414,
+      "AATTCC": 415,
+      "TAAATT": 416,
+      "ATCCCC": 417,
+      "TTAATT": 418,
+      "TGGAAG": 419,
+      "ATGTG": 420,
+      "AGCTGC": 421,
+      "ATATTTT": 422,
+      "AGAATG": 423,
+      "TTTAAG": 424,
+      "ACATAA": 425,
+      "ACAAAC": 426,
+      "TTTGGC": 427,
+      "AGAAGC": 428,
+      "ATGGCC": 429,
+      "AGGAAC": 430,
+      "AAATAT": 431,
+      "TTTAAC": 432,
+      "AGCTG": 433,
+      "TCTGGC": 434,
+      "TCTAT": 435,
+      "AATAAG": 436,
+      "AGTGGG": 437,
+      "TAAAAAA": 438,
+      "ATCTTC": 439,
+      "ACTTCC": 440,
+      "ACAATG": 441,
+      "AGTGTG": 442,
+      "TAATTTT": 443,
+      "ACCATG": 444,
+      "ATATCC": 445,
+      "AGCTCC": 446,
+      "ATTTAG": 447,
+      "ATCTG": 448,
+      "TTCAAG": 449,
+      "TCACTG": 450,
+      "ATGAAG": 451,
+      "TTATTC": 452,
+      "TCTATT": 453,
+      "ACTTTG": 454,
+      "AATCTC": 455,
+      "ACTCTG": 456,
+      "TGCTG": 457,
+      "TCTTTG": 458,
+      "TGGAGG": 459,
+      "ATATGG": 460,
+      "TTAAAG": 461,
+      "ATTGCC": 462,
+      "AAGGCC": 463,
+      "AGACAG": 464,
+      "ATAGAG": 465,
+      "TTCTTG": 466,
+      "ACATGC": 467,
+      "TGGAAC": 468,
+      "TATATG": 469,
+      "AGACAC": 470,
+      "TCATTC": 471,
+      "AGTTTG": 472,
+      "AGCCCC": 473,
+      "TGTATG": 474,
+      "AGATAA": 475,
+      "ACTGGG": 476,
+      "AACTCC": 477,
+      "ATTAAAA": 478,
+      "TTCTAA": 479,
+      "AGATGG": 480,
+      "ACTGCC": 481,
+      "AAGCG": 482,
+      "AATCG": 483,
+      "ATGTTG": 484,
+      "TTAATG": 485,
+      "TGTGGC": 486,
+      "TGGTGG": 487,
+      "TCCCG": 488,
+      "AAGAAAA": 489,
+      "ATCTGC": 490,
+      "TGAAAG": 491,
+      "AGGAGC": 492,
+      "ATGAAC": 493,
+      "ACCTCC": 494,
+      "TATTCC": 495,
+      "TTTCG": 496,
+      "AAGTAA": 497,
+      "TTCAGC": 498,
+      "ACTGGC": 499,
+      "TTGTAA": 500,
+      "TTCATT": 501,
+      "AGATTC": 502,
+      "TTATTG": 503,
+      "TGTGGG": 504,
+      "ACATCC": 505,
+      "AGTCTC": 506,
+      "A": 507,
+      "T": 508,
+      "G": 509,
+      "C": 510,
+      "▁": 511
+    },
+    "merges": [
+      [
+        "A",
+        "A"
+      ],
+      [
+        "T",
+        "T"
+      ],
+      [
+        "T",
+        "G"
+      ],
+      [
+        "A",
+        "G"
+      ],
+      [
+        "C",
+        "C"
+      ],
+      [
+        "T",
+        "C"
+      ],
+      [
+        "A",
+        "C"
+      ],
+      [
+        "G",
+        "G"
+      ],
+      [
+        "A",
+        "TT"
+      ],
+      [
+        "AT",
+        "T"
+      ],
+      [
+        "A",
+        "T"
+      ],
+      [
+        "A",
+        "TG"
+      ],
+      [
+        "AT",
+        "G"
+      ],
+      [
+        "G",
+        "C"
+      ],
+      [
+        "T",
+        "AA"
+      ],
+      [
+        "A",
+        "CC"
+      ],
+      [
+        "AC",
+        "C"
+      ],
+      [
+        "AA",
+        "AA"
+      ],
+      [
+        "T",
+        "CC"
+      ],
+      [
+        "TC",
+        "C"
+      ],
+      [
+        "A",
+        "TC"
+      ],
+      [
+        "AT",
+        "C"
+      ],
+      [
+        "A",
+        "GC"
+      ],
+      [
+        "AG",
+        "C"
+      ],
+      [
+        "T",
+        "TC"
+      ],
+      [
+        "TT",
+        "C"
+      ],
+      [
+        "A",
+        "GG"
+      ],
+      [
+        "AG",
+        "G"
+      ],
+      [
+        "A",
+        "AG"
+      ],
+      [
+        "AA",
+        "G"
+      ],
+      [
+        "A",
+        "AC"
+      ],
+      [
+        "AA",
+        "C"
+      ],
+      [
+        "T",
+        "GC"
+      ],
+      [
+        "TG",
+        "C"
+      ],
+      [
+        "TT",
+        "TT"
+      ],
+      [
+        "T",
+        "GG"
+      ],
+      [
+        "TG",
+        "G"
+      ],
+      [
+        "T",
+        "TG"
+      ],
+      [
+        "TT",
+        "G"
+      ],
+      [
+        "T",
+        "AC"
+      ],
+      [
+        "T",
+        "AG"
+      ],
+      [
+        "T",
+        "ATT"
+      ],
+      [
+        "TAT",
+        "T"
+      ],
+      [
+        "C",
+        "CC"
+      ],
+      [
+        "CC",
+        "C"
+      ],
+      [
+        "T",
+        "AT"
+      ],
+      [
+        "TG",
+        "TG"
+      ],
+      [
+        "G",
+        "GC"
+      ],
+      [
+        "GG",
+        "C"
+      ],
+      [
+        "AG",
+        "AG"
+      ],
+      [
+        "AC",
+        "AC"
+      ],
+      [
+        "A",
+        "AAG"
+      ],
+      [
+        "AA",
+        "AG"
+      ],
+      [
+        "G",
+        "GG"
+      ],
+      [
+        "GG",
+        "G"
+      ],
+      [
+        "T",
+        "TTC"
+      ],
+      [
+        "TT",
+        "TC"
+      ],
+      [
+        "A",
+        "TAA"
+      ],
+      [
+        "AT",
+        "AA"
+      ],
+      [
+        "T",
+        "TTG"
+      ],
+      [
+        "TT",
+        "TG"
+      ],
+      [
+        "T",
+        "ATG"
+      ],
+      [
+        "TAT",
+        "G"
+      ],
+      [
+        "A",
+        "TTC"
+      ],
+      [
+        "AT",
+        "TC"
+      ],
+      [
+        "ATT",
+        "C"
+      ],
+      [
+        "AC",
+        "AG"
+      ],
+      [
+        "TC",
+        "TC"
+      ],
+      [
+        "A",
+        "AAC"
+      ],
+      [
+        "AA",
+        "AC"
+      ],
+      [
+        "T",
+        "TCC"
+      ],
+      [
+        "TT",
+        "CC"
+      ],
+      [
+        "TTC",
+        "C"
+      ],
+      [
+        "A",
+        "ATG"
+      ],
+      [
+        "AA",
+        "TG"
+      ],
+      [
+        "TC",
+        "TG"
+      ],
+      [
+        "A",
+        "TTG"
+      ],
+      [
+        "AT",
+        "TG"
+      ],
+      [
+        "ATT",
+        "G"
+      ],
+      [
+        "T",
+        "CCC"
+      ],
+      [
+        "TC",
+        "CC"
+      ],
+      [
+        "TCC",
+        "C"
+      ],
+      [
+        "A",
+        "TGG"
+      ],
+      [
+        "AT",
+        "GG"
+      ],
+      [
+        "ATG",
+        "G"
+      ],
+      [
+        "A",
+        "TGC"
+      ],
+      [
+        "AT",
+        "GC"
+      ],
+      [
+        "ATG",
+        "C"
+      ],
+      [
+        "A",
+        "ATT"
+      ],
+      [
+        "AA",
+        "TT"
+      ],
+      [
+        "A",
+        "AGG"
+      ],
+      [
+        "AA",
+        "GG"
+      ],
+      [
+        "AAG",
+        "G"
+      ],
+      [
+        "A",
+        "TCC"
+      ],
+      [
+        "AT",
+        "CC"
+      ],
+      [
+        "ATC",
+        "C"
+      ],
+      [
+        "AC",
+        "TG"
+      ],
+      [
+        "A",
+        "GCC"
+      ],
+      [
+        "AG",
+        "CC"
+      ],
+      [
+        "AGC",
+        "C"
+      ],
+      [
+        "A",
+        "CCC"
+      ],
+      [
+        "AC",
+        "CC"
+      ],
+      [
+        "ACC",
+        "C"
+      ],
+      [
+        "AG",
+        "TG"
+      ],
+      [
+        "A",
+        "GGC"
+      ],
+      [
+        "AG",
+        "GC"
+      ],
+      [
+        "AGG",
+        "C"
+      ],
+      [
+        "AC",
+        "G"
+      ],
+      [
+        "A",
+        "AGC"
+      ],
+      [
+        "AA",
+        "GC"
+      ],
+      [
+        "AAG",
+        "C"
+      ],
+      [
+        "T",
+        "AAC"
+      ],
+      [
+        "TAA",
+        "C"
+      ],
+      [
+        "A",
+        "TAT"
+      ],
+      [
+        "AT",
+        "AT"
+      ],
+      [
+        "A",
+        "GGG"
+      ],
+      [
+        "AG",
+        "GG"
+      ],
+      [
+        "AGG",
+        "G"
+      ],
+      [
+        "T",
+        "TGG"
+      ],
+      [
+        "TT",
+        "GG"
+      ],
+      [
+        "TTG",
+        "G"
+      ],
+      [
+        "T",
+        "ATC"
+      ],
+      [
+        "TAT",
+        "C"
+      ],
+      [
+        "T",
+        "AAG"
+      ],
+      [
+        "TAA",
+        "G"
+      ],
+      [
+        "A",
+        "ACC"
+      ],
+      [
+        "AA",
+        "CC"
+      ],
+      [
+        "AAC",
+        "C"
+      ],
+      [
+        "T",
+        "TGC"
+      ],
+      [
+        "TT",
+        "GC"
+      ],
+      [
+        "TTG",
+        "C"
+      ],
+      [
+        "T",
+        "GGG"
+      ],
+      [
+        "TG",
+        "GG"
+      ],
+      [
+        "TGG",
+        "G"
+      ],
+      [
+        "A",
+        "ATC"
+      ],
+      [
+        "AA",
+        "TC"
+      ],
+      [
+        "A",
+        "TAC"
+      ],
+      [
+        "AT",
+        "AC"
+      ],
+      [
+        "T",
+        "ACC"
+      ],
+      [
+        "TAC",
+        "C"
+      ],
+      [
+        "T",
+        "GCC"
+      ],
+      [
+        "TG",
+        "CC"
+      ],
+      [
+        "TGC",
+        "C"
+      ],
+      [
+        "TC",
+        "G"
+      ],
+      [
+        "T",
+        "AGC"
+      ],
+      [
+        "TAG",
+        "C"
+      ],
+      [
+        "A",
+        "TAG"
+      ],
+      [
+        "AT",
+        "AG"
+      ],
+      [
+        "A",
+        "TTTT"
+      ],
+      [
+        "ATT",
+        "TT"
+      ],
+      [
+        "TC",
+        "AG"
+      ],
+      [
+        "T",
+        "GGC"
+      ],
+      [
+        "TG",
+        "GC"
+      ],
+      [
+        "TGG",
+        "C"
+      ],
+      [
+        "A",
+        "AAAC"
+      ],
+      [
+        "AA",
+        "AAC"
+      ],
+      [
+        "AAAA",
+        "C"
+      ],
+      [
+        "TC",
+        "TT"
+      ],
+      [
+        "T",
+        "AGG"
+      ],
+      [
+        "TAG",
+        "G"
+      ],
+      [
+        "TC",
+        "AC"
+      ],
+      [
+        "A",
+        "AATT"
+      ],
+      [
+        "AA",
+        "ATT"
+      ],
+      [
+        "AAAT",
+        "T"
+      ],
+      [
+        "A",
+        "TATT"
+      ],
+      [
+        "AT",
+        "ATT"
+      ],
+      [
+        "ATAT",
+        "T"
+      ],
+      [
+        "A",
+        "ATAA"
+      ],
+      [
+        "AA",
+        "TAA"
+      ],
+      [
+        "AC",
+        "TT"
+      ],
+      [
+        "A",
+        "AAAG"
+      ],
+      [
+        "AA",
+        "AAG"
+      ],
+      [
+        "AAAA",
+        "G"
+      ],
+      [
+        "TG",
+        "AG"
+      ],
+      [
+        "A",
+        "AATG"
+      ],
+      [
+        "AA",
+        "ATG"
+      ],
+      [
+        "AAAT",
+        "G"
+      ],
+      [
+        "TG",
+        "TT"
+      ],
+      [
+        "T",
+        "TTTG"
+      ],
+      [
+        "TT",
+        "TTG"
+      ],
+      [
+        "TTTT",
+        "G"
+      ],
+      [
+        "AG",
+        "TT"
+      ],
+      [
+        "AG",
+        "AC"
+      ],
+      [
+        "AA",
+        "AT"
+      ],
+      [
+        "G",
+        "CC"
+      ],
+      [
+        "GC",
+        "C"
+      ],
+      [
+        "AG",
+        "AA"
+      ],
+      [
+        "AC",
+        "TC"
+      ],
+      [
+        "TG",
+        "TC"
+      ],
+      [
+        "T",
+        "TTTC"
+      ],
+      [
+        "TT",
+        "TTC"
+      ],
+      [
+        "TTTT",
+        "C"
+      ],
+      [
+        "T",
+        "TTAA"
+      ],
+      [
+        "TT",
+        "TAA"
+      ],
+      [
+        "AG",
+        "TC"
+      ],
+      [
+        "TG",
+        "AC"
+      ],
+      [
+        "A",
+        "AATC"
+      ],
+      [
+        "AA",
+        "ATC"
+      ],
+      [
+        "AAAT",
+        "C"
+      ],
+      [
+        "T",
+        "TAC"
+      ],
+      [
+        "TT",
+        "AC"
+      ],
+      [
+        "C",
+        "CCC"
+      ],
+      [
+        "CC",
+        "CC"
+      ],
+      [
+        "CCC",
+        "C"
+      ],
+      [
+        "TG",
+        "AA"
+      ],
+      [
+        "T",
+        "ATTC"
+      ],
+      [
+        "TAT",
+        "TC"
+      ],
+      [
+        "TATT",
+        "C"
+      ],
+      [
+        "T",
+        "TATT"
+      ],
+      [
+        "TT",
+        "ATT"
+      ],
+      [
+        "AC",
+        "AA"
+      ],
+      [
+        "A",
+        "TATG"
+      ],
+      [
+        "AT",
+        "ATG"
+      ],
+      [
+        "ATAT",
+        "G"
+      ],
+      [
+        "GC",
+        "G"
+      ],
+      [
+        "G",
+        "GGG"
+      ],
+      [
+        "GG",
+        "GG"
+      ],
+      [
+        "GGG",
+        "G"
+      ],
+      [
+        "A",
+        "TTTC"
+      ],
+      [
+        "AT",
+        "TTC"
+      ],
+      [
+        "ATT",
+        "TC"
+      ],
+      [
+        "T",
+        "TAA"
+      ],
+      [
+        "TT",
+        "AA"
+      ],
+      [
+        "T",
+        "TTCC"
+      ],
+      [
+        "TT",
+        "TCC"
+      ],
+      [
+        "TTTC",
+        "C"
+      ],
+      [
+        "CC",
+        "G"
+      ],
+      [
+        "T",
+        "TAG"
+      ],
+      [
+        "TT",
+        "AG"
+      ],
+      [
+        "AC",
+        "ATT"
+      ],
+      [
+        "A",
+        "AAGC"
+      ],
+      [
+        "AA",
+        "AGC"
+      ],
+      [
+        "AAAG",
+        "C"
+      ],
+      [
+        "T",
+        "ATTG"
+      ],
+      [
+        "TAT",
+        "TG"
+      ],
+      [
+        "TATT",
+        "G"
+      ],
+      [
+        "T",
+        "GGCC"
+      ],
+      [
+        "TG",
+        "GCC"
+      ],
+      [
+        "TGG",
+        "CC"
+      ],
+      [
+        "TGGC",
+        "C"
+      ],
+      [
+        "TG",
+        "TAA"
+      ],
+      [
+        "A",
+        "ATTC"
+      ],
+      [
+        "AA",
+        "TTC"
+      ],
+      [
+        "AATT",
+        "C"
+      ],
+      [
+        "A",
+        "GGCC"
+      ],
+      [
+        "AG",
+        "GCC"
+      ],
+      [
+        "AGG",
+        "CC"
+      ],
+      [
+        "AGGC",
+        "C"
+      ],
+      [
+        "AT",
+        "AAAA"
+      ],
+      [
+        "ATAA",
+        "AA"
+      ],
+      [
+        "A",
+        "AACC"
+      ],
+      [
+        "AA",
+        "ACC"
+      ],
+      [
+        "AAAC",
+        "C"
+      ],
+      [
+        "A",
+        "TATC"
+      ],
+      [
+        "AT",
+        "ATC"
+      ],
+      [
+        "ATAT",
+        "C"
+      ],
+      [
+        "AG",
+        "AAG"
+      ],
+      [
+        "AGAA",
+        "G"
+      ],
+      [
+        "A",
+        "TAAC"
+      ],
+      [
+        "AT",
+        "AAC"
+      ],
+      [
+        "ATAA",
+        "C"
+      ],
+      [
+        "T",
+        "CCCC"
+      ],
+      [
+        "TC",
+        "CCC"
+      ],
+      [
+        "TCC",
+        "CC"
+      ],
+      [
+        "TCCC",
+        "C"
+      ],
+      [
+        "AG",
+        "ATG"
+      ],
+      [
+        "A",
+        "TTCC"
+      ],
+      [
+        "AT",
+        "TCC"
+      ],
+      [
+        "ATT",
+        "CC"
+      ],
+      [
+        "ATTC",
+        "C"
+      ],
+      [
+        "TC",
+        "TTC"
+      ],
+      [
+        "TCTT",
+        "C"
+      ],
+      [
+        "A",
+        "AAGG"
+      ],
+      [
+        "AA",
+        "AGG"
+      ],
+      [
+        "AAAG",
+        "G"
+      ],
+      [
+        "A",
+        "GCG"
+      ],
+      [
+        "AGC",
+        "G"
+      ],
+      [
+        "AAAA",
+        "AAAA"
+      ],
+      [
+        "G",
+        "GCC"
+      ],
+      [
+        "GG",
+        "CC"
+      ],
+      [
+        "GGC",
+        "C"
+      ],
+      [
+        "TC",
+        "TCC"
+      ],
+      [
+        "TCTC",
+        "C"
+      ],
+      [
+        "AC",
+        "ATG"
+      ],
+      [
+        "A",
+        "ATAC"
+      ],
+      [
+        "AA",
+        "TAC"
+      ],
+      [
+        "A",
+        "ACG"
+      ],
+      [
+        "AAC",
+        "G"
+      ],
+      [
+        "A",
+        "AGCC"
+      ],
+      [
+        "AA",
+        "GCC"
+      ],
+      [
+        "AAG",
+        "CC"
+      ],
+      [
+        "AAGC",
+        "C"
+      ],
+      [
+        "G",
+        "GGC"
+      ],
+      [
+        "GG",
+        "GC"
+      ],
+      [
+        "GGG",
+        "C"
+      ],
+      [
+        "TC",
+        "ATT"
+      ],
+      [
+        "T",
+        "TTGC"
+      ],
+      [
+        "TT",
+        "TGC"
+      ],
+      [
+        "TTTG",
+        "C"
+      ],
+      [
+        "TTTT",
+        "TTTT"
+      ],
+      [
+        "AGG",
+        "AG"
+      ],
+      [
+        "T",
+        "TGCC"
+      ],
+      [
+        "TT",
+        "GCC"
+      ],
+      [
+        "TTG",
+        "CC"
+      ],
+      [
+        "TTGC",
+        "C"
+      ],
+      [
+        "A",
+        "TGGC"
+      ],
+      [
+        "AT",
+        "GGC"
+      ],
+      [
+        "ATG",
+        "GC"
+      ],
+      [
+        "ATGG",
+        "C"
+      ],
+      [
+        "A",
+        "TCG"
+      ],
+      [
+        "ATC",
+        "G"
+      ],
+      [
+        "AC",
+        "TGC"
+      ],
+      [
+        "ACTG",
+        "C"
+      ],
+      [
+        "A",
+        "TTTG"
+      ],
+      [
+        "AT",
+        "TTG"
+      ],
+      [
+        "ATT",
+        "TG"
+      ],
+      [
+        "AC",
+        "AGC"
+      ],
+      [
+        "ACAG",
+        "C"
+      ],
+      [
+        "A",
+        "TCCC"
+      ],
+      [
+        "AT",
+        "CCC"
+      ],
+      [
+        "ATC",
+        "CC"
+      ],
+      [
+        "ATCC",
+        "C"
+      ],
+      [
+        "A",
+        "CCCC"
+      ],
+      [
+        "AC",
+        "CCC"
+      ],
+      [
+        "ACC",
+        "CC"
+      ],
+      [
+        "ACCC",
+        "C"
+      ],
+      [
+        "AG",
+        "TAA"
+      ],
+      [
+        "T",
+        "TTAC"
+      ],
+      [
+        "TT",
+        "TAC"
+      ],
+      [
+        "A",
+        "ATGC"
+      ],
+      [
+        "AA",
+        "TGC"
+      ],
+      [
+        "AATG",
+        "C"
+      ],
+      [
+        "TC",
+        "TGC"
+      ],
+      [
+        "TCTG",
+        "C"
+      ],
+      [
+        "A",
+        "TGCC"
+      ],
+      [
+        "AT",
+        "GCC"
+      ],
+      [
+        "ATG",
+        "CC"
+      ],
+      [
+        "ATGC",
+        "C"
+      ],
+      [
+        "T",
+        "TCCC"
+      ],
+      [
+        "TT",
+        "CCC"
+      ],
+      [
+        "TTC",
+        "CC"
+      ],
+      [
+        "TTCC",
+        "C"
+      ],
+      [
+        "T",
+        "TCG"
+      ],
+      [
+        "TTC",
+        "G"
+      ],
+      [
+        "AG",
+        "AAC"
+      ],
+      [
+        "AGAA",
+        "C"
+      ],
+      [
+        "A",
+        "CCG"
+      ],
+      [
+        "ACC",
+        "G"
+      ],
+      [
+        "A",
+        "TAAG"
+      ],
+      [
+        "AT",
+        "AAG"
+      ],
+      [
+        "ATAA",
+        "G"
+      ],
+      [
+        "A",
+        "ATAG"
+      ],
+      [
+        "AA",
+        "TAG"
+      ],
+      [
+        "A",
+        "TTGC"
+      ],
+      [
+        "AT",
+        "TGC"
+      ],
+      [
+        "ATT",
+        "GC"
+      ],
+      [
+        "ATTG",
+        "C"
+      ],
+      [
+        "A",
+        "AGGC"
+      ],
+      [
+        "AA",
+        "GGC"
+      ],
+      [
+        "AAG",
+        "GC"
+      ],
+      [
+        "AAGG",
+        "C"
+      ],
+      [
+        "T",
+        "ATGC"
+      ],
+      [
+        "TAT",
+        "GC"
+      ],
+      [
+        "TATG",
+        "C"
+      ],
+      [
+        "T",
+        "TTAG"
+      ],
+      [
+        "TT",
+        "TAG"
+      ],
+      [
+        "A",
+        "ATTG"
+      ],
+      [
+        "AA",
+        "TTG"
+      ],
+      [
+        "AATT",
+        "G"
+      ],
+      [
+        "T",
+        "GGGC"
+      ],
+      [
+        "TG",
+        "GGC"
+      ],
+      [
+        "TGG",
+        "GC"
+      ],
+      [
+        "TGGG",
+        "C"
+      ],
+      [
+        "A",
+        "ATTTT"
+      ],
+      [
+        "AA",
+        "TTTT"
+      ],
+      [
+        "AATT",
+        "TT"
+      ],
+      [
+        "AC",
+        "TTC"
+      ],
+      [
+        "ACTT",
+        "C"
+      ],
+      [
+        "AC",
+        "TCC"
+      ],
+      [
+        "ACTC",
+        "C"
+      ],
+      [
+        "TGG",
+        "AG"
+      ],
+      [
+        "AC",
+        "TAA"
+      ],
+      [
+        "TG",
+        "AAG"
+      ],
+      [
+        "TGAA",
+        "G"
+      ],
+      [
+        "TG",
+        "TTC"
+      ],
+      [
+        "TGTT",
+        "C"
+      ],
+      [
+        "TG",
+        "TGC"
+      ],
+      [
+        "TGTG",
+        "C"
+      ],
+      [
+        "A",
+        "TCTC"
+      ],
+      [
+        "ATC",
+        "TC"
+      ],
+      [
+        "AC",
+        "AAC"
+      ],
+      [
+        "ACAA",
+        "C"
+      ],
+      [
+        "TG",
+        "ATG"
+      ],
+      [
+        "T",
+        "ATCC"
+      ],
+      [
+        "TAT",
+        "CC"
+      ],
+      [
+        "TATC",
+        "C"
+      ],
+      [
+        "AG",
+        "AGC"
+      ],
+      [
+        "AGAG",
+        "C"
+      ],
+      [
+        "T",
+        "ATGG"
+      ],
+      [
+        "TAT",
+        "GG"
+      ],
+      [
+        "TATG",
+        "G"
+      ],
+      [
+        "AC",
+        "ATC"
+      ],
+      [
+        "A",
+        "TTTAA"
+      ],
+      [
+        "AT",
+        "TTAA"
+      ],
+      [
+        "ATT",
+        "TAA"
+      ],
+      [
+        "AG",
+        "TTC"
+      ],
+      [
+        "AGTT",
+        "C"
+      ],
+      [
+        "AG",
+        "AGG"
+      ],
+      [
+        "AGAG",
+        "G"
+      ],
+      [
+        "TG",
+        "TCC"
+      ],
+      [
+        "TGTC",
+        "C"
+      ],
+      [
+        "A",
+        "ATGG"
+      ],
+      [
+        "AA",
+        "TGG"
+      ],
+      [
+        "AATG",
+        "G"
+      ],
+      [
+        "TC",
+        "AGC"
+      ],
+      [
+        "TCAG",
+        "C"
+      ],
+      [
+        "T",
+        "TTGG"
+      ],
+      [
+        "TT",
+        "TGG"
+      ],
+      [
+        "TTTG",
+        "G"
+      ],
+      [
+        "A",
+        "TAGC"
+      ],
+      [
+        "AT",
+        "AGC"
+      ],
+      [
+        "ATAG",
+        "C"
+      ],
+      [
+        "AC",
+        "ACC"
+      ],
+      [
+        "ACAC",
+        "C"
+      ],
+      [
+        "TC",
+        "TAA"
+      ],
+      [
+        "A",
+        "ACCC"
+      ],
+      [
+        "AA",
+        "CCC"
+      ],
+      [
+        "AAC",
+        "CC"
+      ],
+      [
+        "AACC",
+        "C"
+      ],
+      [
+        "AC",
+        "GC"
+      ],
+      [
+        "ACG",
+        "C"
+      ],
+      [
+        "A",
+        "TGGG"
+      ],
+      [
+        "AT",
+        "GGG"
+      ],
+      [
+        "ATG",
+        "GG"
+      ],
+      [
+        "ATGG",
+        "G"
+      ],
+      [
+        "A",
+        "TACC"
+      ],
+      [
+        "AT",
+        "ACC"
+      ],
+      [
+        "ATAC",
+        "C"
+      ],
+      [
+        "A",
+        "ATCC"
+      ],
+      [
+        "AA",
+        "TCC"
+      ],
+      [
+        "AATC",
+        "C"
+      ],
+      [
+        "AG",
+        "AAAA"
+      ],
+      [
+        "AGAA",
+        "AA"
+      ],
+      [
+        "ACAC",
+        "ACAC"
+      ],
+      [
+        "TG",
+        "TTG"
+      ],
+      [
+        "TGTT",
+        "G"
+      ],
+      [
+        "AC",
+        "AGG"
+      ],
+      [
+        "ACAG",
+        "G"
+      ],
+      [
+        "A",
+        "AGGG"
+      ],
+      [
+        "AA",
+        "GGG"
+      ],
+      [
+        "AAG",
+        "GG"
+      ],
+      [
+        "AAGG",
+        "G"
+      ],
+      [
+        "T",
+        "GGGG"
+      ],
+      [
+        "TG",
+        "GGG"
+      ],
+      [
+        "TGG",
+        "GG"
+      ],
+      [
+        "TGGG",
+        "G"
+      ],
+      [
+        "A",
+        "TTTTC"
+      ],
+      [
+        "AT",
+        "TTTC"
+      ],
+      [
+        "ATT",
+        "TTC"
+      ],
+      [
+        "ATTTT",
+        "C"
+      ],
+      [
+        "TG",
+        "AAC"
+      ],
+      [
+        "TGAA",
+        "C"
+      ],
+      [
+        "T",
+        "TTATT"
+      ],
+      [
+        "TT",
+        "TATT"
+      ],
+      [
+        "TTTAT",
+        "T"
+      ],
+      [
+        "TGTG",
+        "TGTG"
+      ],
+      [
+        "A",
+        "ATAT"
+      ],
+      [
+        "AA",
+        "TAT"
+      ],
+      [
+        "T",
+        "GCG"
+      ],
+      [
+        "TGC",
+        "G"
+      ],
+      [
+        "A",
+        "AATAA"
+      ],
+      [
+        "AA",
+        "ATAA"
+      ],
+      [
+        "AAAT",
+        "AA"
+      ],
+      [
+        "TC",
+        "ATC"
+      ],
+      [
+        "A",
+        "TTGG"
+      ],
+      [
+        "AT",
+        "TGG"
+      ],
+      [
+        "ATT",
+        "GG"
+      ],
+      [
+        "ATTG",
+        "G"
+      ],
+      [
+        "TG",
+        "TGG"
+      ],
+      [
+        "TGTG",
+        "G"
+      ],
+      [
+        "AG",
+        "CCC"
+      ],
+      [
+        "AGC",
+        "CC"
+      ],
+      [
+        "AGCC",
+        "C"
+      ],
+      [
+        "AC",
+        "AAG"
+      ],
+      [
+        "ACAA",
+        "G"
+      ],
+      [
+        "AC",
+        "GG"
+      ],
+      [
+        "ACG",
+        "G"
+      ],
+      [
+        "TG",
+        "CCC"
+      ],
+      [
+        "TGC",
+        "CC"
+      ],
+      [
+        "TGCC",
+        "C"
+      ],
+      [
+        "T",
+        "ACG"
+      ],
+      [
+        "TAC",
+        "G"
+      ],
+      [
+        "TG",
+        "TAG"
+      ],
+      [
+        "AC",
+        "TTG"
+      ],
+      [
+        "ACTT",
+        "G"
+      ],
+      [
+        "A",
+        "ATATT"
+      ],
+      [
+        "AA",
+        "TATT"
+      ],
+      [
+        "AATAT",
+        "T"
+      ],
+      [
+        "A",
+        "GGGC"
+      ],
+      [
+        "AG",
+        "GGC"
+      ],
+      [
+        "AGG",
+        "GC"
+      ],
+      [
+        "AGGG",
+        "C"
+      ],
+      [
+        "TC",
+        "TTG"
+      ],
+      [
+        "TCTT",
+        "G"
+      ],
+      [
+        "TG",
+        "AGC"
+      ],
+      [
+        "TGAG",
+        "C"
+      ],
+      [
+        "TG",
+        "AGG"
+      ],
+      [
+        "TGAG",
+        "G"
+      ],
+      [
+        "TT",
+        "AAAA"
+      ],
+      [
+        "TTAA",
+        "AA"
+      ],
+      [
+        "T",
+        "TGGC"
+      ],
+      [
+        "TT",
+        "GGC"
+      ],
+      [
+        "TTG",
+        "GC"
+      ],
+      [
+        "TTGG",
+        "C"
+      ],
+      [
+        "TC",
+        "ATG"
+      ],
+      [
+        "T",
+        "ACCC"
+      ],
+      [
+        "TAC",
+        "CC"
+      ],
+      [
+        "TACC",
+        "C"
+      ],
+      [
+        "TG",
+        "ACC"
+      ],
+      [
+        "TGAC",
+        "C"
+      ],
+      [
+        "T",
+        "CCG"
+      ],
+      [
+        "TCC",
+        "G"
+      ],
+      [
+        "T",
+        "TAAC"
+      ],
+      [
+        "TT",
+        "AAC"
+      ],
+      [
+        "TTAA",
+        "C"
+      ],
+      [
+        "T",
+        "TATG"
+      ],
+      [
+        "TT",
+        "ATG"
+      ],
+      [
+        "TC",
+        "ACC"
+      ],
+      [
+        "TCAC",
+        "C"
+      ],
+      [
+        "TC",
+        "AGG"
+      ],
+      [
+        "TCAG",
+        "G"
+      ],
+      [
+        "AG",
+        "ACC"
+      ],
+      [
+        "AGAC",
+        "C"
+      ],
+      [
+        "AG",
+        "ATT"
+      ],
+      [
+        "TC",
+        "TGG"
+      ],
+      [
+        "TCTG",
+        "G"
+      ],
+      [
+        "AC",
+        "AAAA"
+      ],
+      [
+        "ACAA",
+        "AA"
+      ],
+      [
+        "AG",
+        "TGC"
+      ],
+      [
+        "AGTG",
+        "C"
+      ],
+      [
+        "TG",
+        "ATT"
+      ],
+      [
+        "AG",
+        "ATC"
+      ],
+      [
+        "TC",
+        "GC"
+      ],
+      [
+        "TCG",
+        "C"
+      ],
+      [
+        "AC",
+        "TAC"
+      ],
+      [
+        "T",
+        "AATAA"
+      ],
+      [
+        "TAA",
+        "TAA"
+      ],
+      [
+        "AC",
+        "TGG"
+      ],
+      [
+        "ACTG",
+        "G"
+      ],
+      [
+        "T",
+        "TAAG"
+      ],
+      [
+        "TT",
+        "AAG"
+      ],
+      [
+        "TTAA",
+        "G"
+      ],
+      [
+        "A",
+        "GGGG"
+      ],
+      [
+        "AG",
+        "GGG"
+      ],
+      [
+        "AGG",
+        "GG"
+      ],
+      [
+        "AGGG",
+        "G"
+      ],
+      [
+        "TC",
+        "AAC"
+      ],
+      [
+        "AG",
+        "TGG"
+      ],
+      [
+        "AGTG",
+        "G"
+      ],
+      [
+        "T",
+        "TATC"
+      ],
+      [
+        "TT",
+        "ATC"
+      ],
+      [
+        "AG",
+        "TAG"
+      ],
+      [
+        "TC",
+        "AAG"
+      ],
+      [
+        "TT",
+        "TAT"
+      ],
+      [
+        "AG",
+        "TTG"
+      ],
+      [
+        "AGTT",
+        "G"
+      ],
+      [
+        "T",
+        "TTTCC"
+      ],
+      [
+        "TT",
+        "TTCC"
+      ],
+      [
+        "TTTT",
+        "CC"
+      ],
+      [
+        "TTTTC",
+        "C"
+      ],
+      [
+        "T",
+        "TGGG"
+      ],
+      [
+        "TT",
+        "GGG"
+      ],
+      [
+        "TTG",
+        "GG"
+      ],
+      [
+        "TTGG",
+        "G"
+      ],
+      [
+        "AG",
+        "TCC"
+      ],
+      [
+        "AGTC",
+        "C"
+      ],
+      [
+        "A",
+        "TAGG"
+      ],
+      [
+        "AT",
+        "AGG"
+      ],
+      [
+        "ATAG",
+        "G"
+      ],
+      [
+        "TG",
+        "TAC"
+      ],
+      [
+        "A",
+        "TTATT"
+      ],
+      [
+        "AT",
+        "TATT"
+      ],
+      [
+        "ATT",
+        "ATT"
+      ],
+      [
+        "T",
+        "AGCC"
+      ],
+      [
+        "TAG",
+        "CC"
+      ],
+      [
+        "TAGC",
+        "C"
+      ],
+      [
+        "TG",
+        "ATC"
+      ],
+      [
+        "TG",
+        "AAAA"
+      ],
+      [
+        "TGAA",
+        "AA"
+      ],
+      [
+        "TG",
+        "TTTT"
+      ],
+      [
+        "TGTT",
+        "TT"
+      ],
+      [
+        "TC",
+        "GG"
+      ],
+      [
+        "TCG",
+        "G"
+      ],
+      [
+        "TC",
+        "TAC"
+      ],
+      [
+        "T",
+        "TACC"
+      ],
+      [
+        "TT",
+        "ACC"
+      ],
+      [
+        "TTAC",
+        "C"
+      ],
+      [
+        "T",
+        "AGGC"
+      ],
+      [
+        "TAG",
+        "GC"
+      ],
+      [
+        "TAGG",
+        "C"
+      ],
+      [
+        "AG",
+        "TAC"
+      ],
+      [
+        "T",
+        "AACC"
+      ],
+      [
+        "TAA",
+        "CC"
+      ],
+      [
+        "TAAC",
+        "C"
+      ],
+      [
+        "AT",
+        "ATAA"
+      ],
+      [
+        "ATAT",
+        "AA"
+      ],
+      [
+        "A",
+        "TTTTG"
+      ],
+      [
+        "AT",
+        "TTTG"
+      ],
+      [
+        "ATT",
+        "TTG"
+      ],
+      [
+        "ATTTT",
+        "G"
+      ],
+      [
+        "ATAT",
+        "ATAT"
+      ],
+      [
+        "T",
+        "AAGC"
+      ],
+      [
+        "TAA",
+        "GC"
+      ],
+      [
+        "TAAG",
+        "C"
+      ],
+      [
+        "T",
+        "AAGG"
+      ],
+      [
+        "TAA",
+        "GG"
+      ],
+      [
+        "TAAG",
+        "G"
+      ],
+      [
+        "T",
+        "TAGC"
+      ],
+      [
+        "TT",
+        "AGC"
+      ],
+      [
+        "TTAG",
+        "C"
+      ],
+      [
+        "TC",
+        "TAG"
+      ],
+      [
+        "AA",
+        "AGAG"
+      ],
+      [
+        "AAAG",
+        "AG"
+      ],
+      [
+        "TC",
+        "TTTT"
+      ],
+      [
+        "TCTT",
+        "TT"
+      ],
+      [
+        "AC",
+        "TAG"
+      ],
+      [
+        "ATT",
+        "TTTT"
+      ],
+      [
+        "ATTTT",
+        "TT"
+      ],
+      [
+        "A",
+        "ATTTC"
+      ],
+      [
+        "AA",
+        "TTTC"
+      ],
+      [
+        "AATT",
+        "TC"
+      ],
+      [
+        "AC",
+        "TTTT"
+      ],
+      [
+        "ACTT",
+        "TT"
+      ],
+      [
+        "TC",
+        "AAAA"
+      ],
+      [
+        "AGAG",
+        "AGAG"
+      ],
+      [
+        "A",
+        "AATTC"
+      ],
+      [
+        "AA",
+        "ATTC"
+      ],
+      [
+        "AAAT",
+        "TC"
+      ],
+      [
+        "AAATT",
+        "C"
+      ],
+      [
+        "AA",
+        "ACAC"
+      ],
+      [
+        "AAAC",
+        "AC"
+      ],
+      [
+        "▁",
+        "C"
+      ],
+      [
+        "AT",
+        "AAAG"
+      ],
+      [
+        "ATAA",
+        "AG"
+      ],
+      [
+        "AG",
+        "TTTT"
+      ],
+      [
+        "AGTT",
+        "TT"
+      ],
+      [
+        "A",
+        "TATTC"
+      ],
+      [
+        "AT",
+        "ATTC"
+      ],
+      [
+        "ATAT",
+        "TC"
+      ],
+      [
+        "ATATT",
+        "C"
+      ],
+      [
+        "T",
+        "AGGG"
+      ],
+      [
+        "TAG",
+        "GG"
+      ],
+      [
+        "TAGG",
+        "G"
+      ],
+      [
+        "T",
+        "TAGG"
+      ],
+      [
+        "TT",
+        "AGG"
+      ],
+      [
+        "TTAG",
+        "G"
+      ],
+      [
+        "AC",
+        "AGAG"
+      ],
+      [
+        "ACAG",
+        "AG"
+      ],
+      [
+        "TCTC",
+        "TCTC"
+      ],
+      [
+        "AA",
+        "ACAG"
+      ],
+      [
+        "AAAC",
+        "AG"
+      ],
+      [
+        "T",
+        "TCTTC"
+      ],
+      [
+        "TTC",
+        "TTC"
+      ],
+      [
+        "A",
+        "AATAC"
+      ],
+      [
+        "AA",
+        "ATAC"
+      ],
+      [
+        "AAAT",
+        "AC"
+      ],
+      [
+        "TG",
+        "TAT"
+      ],
+      [
+        "TCC",
+        "TCC"
+      ],
+      [
+        "T",
+        "TTGGG"
+      ],
+      [
+        "TT",
+        "TGGG"
+      ],
+      [
+        "TTTG",
+        "GG"
+      ],
+      [
+        "TTTGG",
+        "G"
+      ],
+      [
+        "A",
+        "AATGC"
+      ],
+      [
+        "AA",
+        "ATGC"
+      ],
+      [
+        "AAAT",
+        "GC"
+      ],
+      [
+        "AAATG",
+        "C"
+      ],
+      [
+        "AGC",
+        "AGC"
+      ],
+      [
+        "G",
+        "GCG"
+      ],
+      [
+        "GGC",
+        "G"
+      ],
+      [
+        "A",
+        "AAAGC"
+      ],
+      [
+        "AA",
+        "AAGC"
+      ],
+      [
+        "AAAA",
+        "GC"
+      ],
+      [
+        "AAAAG",
+        "C"
+      ],
+      [
+        "A",
+        "AAATAA"
+      ],
+      [
+        "AA",
+        "AATAA"
+      ],
+      [
+        "AAAA",
+        "TAA"
+      ],
+      [
+        "A",
+        "TTTCC"
+      ],
+      [
+        "AT",
+        "TTCC"
+      ],
+      [
+        "ATT",
+        "TCC"
+      ],
+      [
+        "ATTTC",
+        "C"
+      ],
+      [
+        "TC",
+        "TGCC"
+      ],
+      [
+        "TCTG",
+        "CC"
+      ],
+      [
+        "TCTGC",
+        "C"
+      ],
+      [
+        "AG",
+        "AAAG"
+      ],
+      [
+        "AGAA",
+        "AG"
+      ],
+      [
+        "TG",
+        "TATT"
+      ],
+      [
+        "TGTAT",
+        "T"
+      ],
+      [
+        "C",
+        "CCG"
+      ],
+      [
+        "CCC",
+        "G"
+      ],
+      [
+        "A",
+        "AACG"
+      ],
+      [
+        "AA",
+        "ACG"
+      ],
+      [
+        "AAAC",
+        "G"
+      ],
+      [
+        "A",
+        "AATTG"
+      ],
+      [
+        "AA",
+        "ATTG"
+      ],
+      [
+        "AAAT",
+        "TG"
+      ],
+      [
+        "AAATT",
+        "G"
+      ],
+      [
+        "A",
+        "AAACC"
+      ],
+      [
+        "AA",
+        "AACC"
+      ],
+      [
+        "AAAA",
+        "CC"
+      ],
+      [
+        "AAAAC",
+        "C"
+      ],
+      [
+        "A",
+        "ATTTG"
+      ],
+      [
+        "AA",
+        "TTTG"
+      ],
+      [
+        "AATT",
+        "TG"
+      ],
+      [
+        "AGG",
+        "AAG"
+      ],
+      [
+        "A",
+        "TATTG"
+      ],
+      [
+        "AT",
+        "ATTG"
+      ],
+      [
+        "ATAT",
+        "TG"
+      ],
+      [
+        "ATATT",
+        "G"
+      ],
+      [
+        "AT",
+        "ACAC"
+      ],
+      [
+        "ATAC",
+        "AC"
+      ],
+      [
+        "TC",
+        "TTTC"
+      ],
+      [
+        "TCTT",
+        "TC"
+      ],
+      [
+        "TC",
+        "TGTG"
+      ],
+      [
+        "TCTG",
+        "TG"
+      ],
+      [
+        "T",
+        "AAAAC"
+      ],
+      [
+        "TAA",
+        "AAC"
+      ],
+      [
+        "TGC",
+        "TGC"
+      ],
+      [
+        "TGCTG",
+        "C"
+      ],
+      [
+        "AC",
+        "AGGC"
+      ],
+      [
+        "ACAG",
+        "GC"
+      ],
+      [
+        "ACAGG",
+        "C"
+      ],
+      [
+        "A",
+        "AAAGG"
+      ],
+      [
+        "AA",
+        "AAGG"
+      ],
+      [
+        "AAAA",
+        "GG"
+      ],
+      [
+        "AAAAG",
+        "G"
+      ],
+      [
+        "TC",
+        "AGCC"
+      ],
+      [
+        "TCAG",
+        "CC"
+      ],
+      [
+        "TCAGC",
+        "C"
+      ],
+      [
+        "TT",
+        "TGTG"
+      ],
+      [
+        "TTTG",
+        "TG"
+      ],
+      [
+        "AGG",
+        "AGG"
+      ],
+      [
+        "AGGAG",
+        "G"
+      ],
+      [
+        "AC",
+        "AGGG"
+      ],
+      [
+        "ACAG",
+        "GG"
+      ],
+      [
+        "ACAGG",
+        "G"
+      ],
+      [
+        "A",
+        "AATGG"
+      ],
+      [
+        "AA",
+        "ATGG"
+      ],
+      [
+        "AAAT",
+        "GG"
+      ],
+      [
+        "AAATG",
+        "G"
+      ],
+      [
+        "A",
+        "TTTAC"
+      ],
+      [
+        "AT",
+        "TTAC"
+      ],
+      [
+        "ATT",
+        "TAC"
+      ],
+      [
+        "A",
+        "AGAAG"
+      ],
+      [
+        "AAG",
+        "AAG"
+      ],
+      [
+        "T",
+        "TCTCC"
+      ],
+      [
+        "TTC",
+        "TCC"
+      ],
+      [
+        "TTCTC",
+        "C"
+      ],
+      [
+        "T",
+        "AAATG"
+      ],
+      [
+        "TAA",
+        "ATG"
+      ],
+      [
+        "TG",
+        "TTTC"
+      ],
+      [
+        "TGTT",
+        "TC"
+      ],
+      [
+        "A",
+        "ACAAC"
+      ],
+      [
+        "AAC",
+        "AAC"
+      ],
+      [
+        "A",
+        "AAGGC"
+      ],
+      [
+        "AA",
+        "AGGC"
+      ],
+      [
+        "AAAG",
+        "GC"
+      ],
+      [
+        "AAAGG",
+        "C"
+      ],
+      [
+        "T",
+        "ATATT"
+      ],
+      [
+        "TAT",
+        "ATT"
+      ],
+      [
+        "AC",
+        "AGCC"
+      ],
+      [
+        "ACAG",
+        "CC"
+      ],
+      [
+        "ACAGC",
+        "C"
+      ],
+      [
+        "TC",
+        "TTCC"
+      ],
+      [
+        "TCTT",
+        "CC"
+      ],
+      [
+        "TCTTC",
+        "C"
+      ],
+      [
+        "▁",
+        "G"
+      ],
+      [
+        "TG",
+        "TCTC"
+      ],
+      [
+        "TGTC",
+        "TC"
+      ],
+      [
+        "A",
+        "ATATG"
+      ],
+      [
+        "AA",
+        "TATG"
+      ],
+      [
+        "AATAT",
+        "G"
+      ],
+      [
+        "A",
+        "AAGCC"
+      ],
+      [
+        "AA",
+        "AGCC"
+      ],
+      [
+        "AAAG",
+        "CC"
+      ],
+      [
+        "AAAGC",
+        "C"
+      ],
+      [
+        "AC",
+        "TTTC"
+      ],
+      [
+        "ACTT",
+        "TC"
+      ],
+      [
+        "AC",
+        "GCC"
+      ],
+      [
+        "ACG",
+        "CC"
+      ],
+      [
+        "ACGC",
+        "C"
+      ],
+      [
+        "A",
+        "AATCC"
+      ],
+      [
+        "AA",
+        "ATCC"
+      ],
+      [
+        "AAAT",
+        "CC"
+      ],
+      [
+        "AAATC",
+        "C"
+      ],
+      [
+        "T",
+        "TTTGC"
+      ],
+      [
+        "TT",
+        "TTGC"
+      ],
+      [
+        "TTTT",
+        "GC"
+      ],
+      [
+        "TTTTG",
+        "C"
+      ],
+      [
+        "A",
+        "ATAAC"
+      ],
+      [
+        "AA",
+        "TAAC"
+      ],
+      [
+        "AATAA",
+        "C"
+      ],
+      [
+        "A",
+        "ATGTG"
+      ],
+      [
+        "AA",
+        "TGTG"
+      ],
+      [
+        "AATG",
+        "TG"
+      ],
+      [
+        "AG",
+        "AGGC"
+      ],
+      [
+        "AGAG",
+        "GC"
+      ],
+      [
+        "AGAGG",
+        "C"
+      ],
+      [
+        "AC",
+        "TGTG"
+      ],
+      [
+        "ACTG",
+        "TG"
+      ],
+      [
+        "T",
+        "TCTC"
+      ],
+      [
+        "TTC",
+        "TC"
+      ],
+      [
+        "T",
+        "TTATG"
+      ],
+      [
+        "TT",
+        "TATG"
+      ],
+      [
+        "TTTAT",
+        "G"
+      ],
+      [
+        "A",
+        "TTTATT"
+      ],
+      [
+        "AT",
+        "TTATT"
+      ],
+      [
+        "ATT",
+        "TATT"
+      ],
+      [
+        "A",
+        "ATATC"
+      ],
+      [
+        "AA",
+        "TATC"
+      ],
+      [
+        "AATAT",
+        "C"
+      ],
+      [
+        "TT",
+        "TTTAA"
+      ],
+      [
+        "TTTT",
+        "TAA"
+      ],
+      [
+        "T",
+        "TTGCC"
+      ],
+      [
+        "TT",
+        "TGCC"
+      ],
+      [
+        "TTTG",
+        "CC"
+      ],
+      [
+        "TTTGC",
+        "C"
+      ],
+      [
+        "AG",
+        "TTTC"
+      ],
+      [
+        "AGTT",
+        "TC"
+      ],
+      [
+        "GC",
+        "GC"
+      ],
+      [
+        "GCG",
+        "C"
+      ],
+      [
+        "T",
+        "TTTGG"
+      ],
+      [
+        "TT",
+        "TTGG"
+      ],
+      [
+        "TTTT",
+        "GG"
+      ],
+      [
+        "TTTTG",
+        "G"
+      ],
+      [
+        "A",
+        "AAGGG"
+      ],
+      [
+        "AA",
+        "AGGG"
+      ],
+      [
+        "AAAG",
+        "GG"
+      ],
+      [
+        "AAAGG",
+        "G"
+      ],
+      [
+        "AT",
+        "ACAG"
+      ],
+      [
+        "ATAC",
+        "AG"
+      ],
+      [
+        "AG",
+        "AGGG"
+      ],
+      [
+        "AGAG",
+        "GG"
+      ],
+      [
+        "AGAGG",
+        "G"
+      ],
+      [
+        "AC",
+        "TAT"
+      ],
+      [
+        "A",
+        "TGTAA"
+      ],
+      [
+        "ATG",
+        "TAA"
+      ],
+      [
+        "T",
+        "TCCCC"
+      ],
+      [
+        "TT",
+        "CCCC"
+      ],
+      [
+        "TTC",
+        "CCC"
+      ],
+      [
+        "TTCC",
+        "CC"
+      ],
+      [
+        "TTCCC",
+        "C"
+      ],
+      [
+        "T",
+        "TGTTG"
+      ],
+      [
+        "TTG",
+        "TTG"
+      ],
+      [
+        "A",
+        "TTTGC"
+      ],
+      [
+        "AT",
+        "TTGC"
+      ],
+      [
+        "ATT",
+        "TGC"
+      ],
+      [
+        "ATTTG",
+        "C"
+      ],
+      [
+        "T",
+        "TTCCC"
+      ],
+      [
+        "TT",
+        "TCCC"
+      ],
+      [
+        "TTTC",
+        "CC"
+      ],
+      [
+        "TTTCC",
+        "C"
+      ],
+      [
+        "A",
+        "AGAAC"
+      ],
+      [
+        "AAG",
+        "AAC"
+      ],
+      [
+        "AG",
+        "AAGG"
+      ],
+      [
+        "AGAA",
+        "GG"
+      ],
+      [
+        "AGAAG",
+        "G"
+      ],
+      [
+        "T",
+        "TCTG"
+      ],
+      [
+        "TTC",
+        "TG"
+      ],
+      [
+        "A",
+        "AATAG"
+      ],
+      [
+        "AA",
+        "ATAG"
+      ],
+      [
+        "AAAT",
+        "AG"
+      ],
+      [
+        "AG",
+        "TGGC"
+      ],
+      [
+        "AGTG",
+        "GC"
+      ],
+      [
+        "AGTGG",
+        "C"
+      ],
+      [
+        "A",
+        "TATGC"
+      ],
+      [
+        "AT",
+        "ATGC"
+      ],
+      [
+        "ATAT",
+        "GC"
+      ],
+      [
+        "ATATG",
+        "C"
+      ],
+      [
+        "AG",
+        "TAT"
+      ],
+      [
+        "A",
+        "ATGGC"
+      ],
+      [
+        "AA",
+        "TGGC"
+      ],
+      [
+        "AATG",
+        "GC"
+      ],
+      [
+        "AATGG",
+        "C"
+      ],
+      [
+        "TG",
+        "AGGC"
+      ],
+      [
+        "TGAG",
+        "GC"
+      ],
+      [
+        "TGAGG",
+        "C"
+      ],
+      [
+        "AC",
+        "AAAG"
+      ],
+      [
+        "ACAA",
+        "AG"
+      ],
+      [
+        "AT",
+        "ACTG"
+      ],
+      [
+        "ATAC",
+        "TG"
+      ],
+      [
+        "A",
+        "AATATT"
+      ],
+      [
+        "AA",
+        "ATATT"
+      ],
+      [
+        "AAAT",
+        "ATT"
+      ],
+      [
+        "AAATAT",
+        "T"
+      ],
+      [
+        "T",
+        "TGGCC"
+      ],
+      [
+        "TT",
+        "GGCC"
+      ],
+      [
+        "TTG",
+        "GCC"
+      ],
+      [
+        "TTGG",
+        "CC"
+      ],
+      [
+        "TTGGC",
+        "C"
+      ],
+      [
+        "AG",
+        "AAAC"
+      ],
+      [
+        "AGAA",
+        "AC"
+      ],
+      [
+        "A",
+        "TGATG"
+      ],
+      [
+        "ATG",
+        "ATG"
+      ],
+      [
+        "A",
+        "AACCC"
+      ],
+      [
+        "AA",
+        "ACCC"
+      ],
+      [
+        "AAAC",
+        "CC"
+      ],
+      [
+        "AAACC",
+        "C"
+      ],
+      [
+        "T",
+        "AAAAG"
+      ],
+      [
+        "TAA",
+        "AAG"
+      ],
+      [
+        "ACC",
+        "ACC"
+      ],
+      [
+        "TCCC",
+        "AGC"
+      ],
+      [
+        "AG",
+        "AGCC"
+      ],
+      [
+        "AGAG",
+        "CC"
+      ],
+      [
+        "AGAGC",
+        "C"
+      ],
+      [
+        "AG",
+        "TATT"
+      ],
+      [
+        "AGTAT",
+        "T"
+      ],
+      [
+        "A",
+        "TCATC"
+      ],
+      [
+        "ATC",
+        "ATC"
+      ],
+      [
+        "A",
+        "ATTGC"
+      ],
+      [
+        "AA",
+        "TTGC"
+      ],
+      [
+        "AATT",
+        "GC"
+      ],
+      [
+        "AATTG",
+        "C"
+      ],
+      [
+        "T",
+        "TTATC"
+      ],
+      [
+        "TT",
+        "TATC"
+      ],
+      [
+        "TTTAT",
+        "C"
+      ],
+      [
+        "G",
+        "GGCC"
+      ],
+      [
+        "GG",
+        "GCC"
+      ],
+      [
+        "GGG",
+        "CC"
+      ],
+      [
+        "GGGC",
+        "C"
+      ],
+      [
+        "AC",
+        "ATTC"
+      ],
+      [
+        "ACATT",
+        "C"
+      ],
+      [
+        "AC",
+        "ACG"
+      ],
+      [
+        "ACAC",
+        "G"
+      ],
+      [
+        "TG",
+        "TTTG"
+      ],
+      [
+        "TGTT",
+        "TG"
+      ],
+      [
+        "TC",
+        "TGGG"
+      ],
+      [
+        "TCTG",
+        "GG"
+      ],
+      [
+        "TCTGG",
+        "G"
+      ],
+      [
+        "TT",
+        "ATAA"
+      ],
+      [
+        "TC",
+        "TCCC"
+      ],
+      [
+        "TCTC",
+        "CC"
+      ],
+      [
+        "TCTCC",
+        "C"
+      ],
+      [
+        "AC",
+        "TATT"
+      ],
+      [
+        "ACTAT",
+        "T"
+      ],
+      [
+        "T",
+        "TCTGC"
+      ],
+      [
+        "TTC",
+        "TGC"
+      ],
+      [
+        "TTCTG",
+        "C"
+      ],
+      [
+        "A",
+        "TCTCC"
+      ],
+      [
+        "ATC",
+        "TCC"
+      ],
+      [
+        "ATCTC",
+        "C"
+      ],
+      [
+        "A",
+        "ATTCC"
+      ],
+      [
+        "AA",
+        "TTCC"
+      ],
+      [
+        "AATT",
+        "CC"
+      ],
+      [
+        "AATTC",
+        "C"
+      ],
+      [
+        "T",
+        "AAATT"
+      ],
+      [
+        "TAA",
+        "ATT"
+      ],
+      [
+        "A",
+        "TCCCC"
+      ],
+      [
+        "AT",
+        "CCCC"
+      ],
+      [
+        "ATC",
+        "CCC"
+      ],
+      [
+        "ATCC",
+        "CC"
+      ],
+      [
+        "ATCCC",
+        "C"
+      ],
+      [
+        "TT",
+        "AATT"
+      ],
+      [
+        "TTAA",
+        "TT"
+      ],
+      [
+        "TGG",
+        "AAG"
+      ],
+      [
+        "A",
+        "TGTG"
+      ],
+      [
+        "ATG",
+        "TG"
+      ],
+      [
+        "AGC",
+        "TGC"
+      ],
+      [
+        "AGCTG",
+        "C"
+      ],
+      [
+        "AT",
+        "ATTTT"
+      ],
+      [
+        "ATATT",
+        "TT"
+      ],
+      [
+        "AG",
+        "AATG"
+      ],
+      [
+        "AGAA",
+        "TG"
+      ],
+      [
+        "T",
+        "TTAAG"
+      ],
+      [
+        "TT",
+        "TAAG"
+      ],
+      [
+        "TTTAA",
+        "G"
+      ],
+      [
+        "AC",
+        "ATAA"
+      ],
+      [
+        "AC",
+        "AAAC"
+      ],
+      [
+        "ACAA",
+        "AC"
+      ],
+      [
+        "T",
+        "TTGGC"
+      ],
+      [
+        "TT",
+        "TGGC"
+      ],
+      [
+        "TTTG",
+        "GC"
+      ],
+      [
+        "TTTGG",
+        "C"
+      ],
+      [
+        "AG",
+        "AAGC"
+      ],
+      [
+        "AGAA",
+        "GC"
+      ],
+      [
+        "AGAAG",
+        "C"
+      ],
+      [
+        "A",
+        "TGGCC"
+      ],
+      [
+        "AT",
+        "GGCC"
+      ],
+      [
+        "ATG",
+        "GCC"
+      ],
+      [
+        "ATGG",
+        "CC"
+      ],
+      [
+        "ATGGC",
+        "C"
+      ],
+      [
+        "AGG",
+        "AAC"
+      ],
+      [
+        "A",
+        "AATAT"
+      ],
+      [
+        "AA",
+        "ATAT"
+      ],
+      [
+        "AAAT",
+        "AT"
+      ],
+      [
+        "T",
+        "TTAAC"
+      ],
+      [
+        "TT",
+        "TAAC"
+      ],
+      [
+        "TTTAA",
+        "C"
+      ],
+      [
+        "AGC",
+        "TG"
+      ],
+      [
+        "TC",
+        "TGGC"
+      ],
+      [
+        "TCTG",
+        "GC"
+      ],
+      [
+        "TCTGG",
+        "C"
+      ],
+      [
+        "TC",
+        "TAT"
+      ],
+      [
+        "A",
+        "ATAAG"
+      ],
+      [
+        "AA",
+        "TAAG"
+      ],
+      [
+        "AATAA",
+        "G"
+      ],
+      [
+        "AG",
+        "TGGG"
+      ],
+      [
+        "AGTG",
+        "GG"
+      ],
+      [
+        "AGTGG",
+        "G"
+      ],
+      [
+        "TAA",
+        "AAAA"
+      ],
+      [
+        "A",
+        "TCTTC"
+      ],
+      [
+        "ATC",
+        "TTC"
+      ],
+      [
+        "AC",
+        "TTCC"
+      ],
+      [
+        "ACTT",
+        "CC"
+      ],
+      [
+        "ACTTC",
+        "C"
+      ],
+      [
+        "AC",
+        "AATG"
+      ],
+      [
+        "ACAA",
+        "TG"
+      ],
+      [
+        "AG",
+        "TGTG"
+      ],
+      [
+        "AGTG",
+        "TG"
+      ],
+      [
+        "T",
+        "AATTTT"
+      ],
+      [
+        "TAA",
+        "TTTT"
+      ],
+      [
+        "ACC",
+        "ATG"
+      ],
+      [
+        "A",
+        "TATCC"
+      ],
+      [
+        "AT",
+        "ATCC"
+      ],
+      [
+        "ATAT",
+        "CC"
+      ],
+      [
+        "ATATC",
+        "C"
+      ],
+      [
+        "AGC",
+        "TCC"
+      ],
+      [
+        "A",
+        "TTTAG"
+      ],
+      [
+        "AT",
+        "TTAG"
+      ],
+      [
+        "ATT",
+        "TAG"
+      ],
+      [
+        "A",
+        "TCTG"
+      ],
+      [
+        "ATC",
+        "TG"
+      ],
+      [
+        "T",
+        "TCAAG"
+      ],
+      [
+        "TTC",
+        "AAG"
+      ],
+      [
+        "TC",
+        "ACTG"
+      ],
+      [
+        "TCAC",
+        "TG"
+      ],
+      [
+        "A",
+        "TGAAG"
+      ],
+      [
+        "ATG",
+        "AAG"
+      ],
+      [
+        "T",
+        "TATTC"
+      ],
+      [
+        "TT",
+        "ATTC"
+      ],
+      [
+        "TTATT",
+        "C"
+      ],
+      [
+        "TC",
+        "TATT"
+      ],
+      [
+        "TCTAT",
+        "T"
+      ],
+      [
+        "AC",
+        "TTTG"
+      ],
+      [
+        "ACTT",
+        "TG"
+      ],
+      [
+        "A",
+        "ATCTC"
+      ],
+      [
+        "AA",
+        "TCTC"
+      ],
+      [
+        "AATC",
+        "TC"
+      ],
+      [
+        "AC",
+        "TCTG"
+      ],
+      [
+        "ACTC",
+        "TG"
+      ],
+      [
+        "TGC",
+        "TG"
+      ],
+      [
+        "TC",
+        "TTTG"
+      ],
+      [
+        "TCTT",
+        "TG"
+      ],
+      [
+        "TGG",
+        "AGG"
+      ],
+      [
+        "TGGAG",
+        "G"
+      ],
+      [
+        "A",
+        "TATGG"
+      ],
+      [
+        "AT",
+        "ATGG"
+      ],
+      [
+        "ATAT",
+        "GG"
+      ],
+      [
+        "ATATG",
+        "G"
+      ],
+      [
+        "TT",
+        "AAAG"
+      ],
+      [
+        "TTAA",
+        "AG"
+      ],
+      [
+        "A",
+        "TTGCC"
+      ],
+      [
+        "AT",
+        "TGCC"
+      ],
+      [
+        "ATT",
+        "GCC"
+      ],
+      [
+        "ATTG",
+        "CC"
+      ],
+      [
+        "ATTGC",
+        "C"
+      ],
+      [
+        "A",
+        "AGGCC"
+      ],
+      [
+        "AA",
+        "GGCC"
+      ],
+      [
+        "AAG",
+        "GCC"
+      ],
+      [
+        "AAGG",
+        "CC"
+      ],
+      [
+        "AAGGC",
+        "C"
+      ],
+      [
+        "AG",
+        "ACAG"
+      ],
+      [
+        "AGAC",
+        "AG"
+      ],
+      [
+        "AT",
+        "AGAG"
+      ],
+      [
+        "ATAG",
+        "AG"
+      ],
+      [
+        "T",
+        "TCTTG"
+      ],
+      [
+        "TTC",
+        "TTG"
+      ],
+      [
+        "AC",
+        "ATGC"
+      ],
+      [
+        "ACATG",
+        "C"
+      ],
+      [
+        "TGG",
+        "AAC"
+      ],
+      [
+        "T",
+        "ATATG"
+      ],
+      [
+        "TAT",
+        "ATG"
+      ],
+      [
+        "AG",
+        "ACAC"
+      ],
+      [
+        "AGAC",
+        "AC"
+      ],
+      [
+        "TC",
+        "ATTC"
+      ],
+      [
+        "TCATT",
+        "C"
+      ],
+      [
+        "AG",
+        "TTTG"
+      ],
+      [
+        "AGTT",
+        "TG"
+      ],
+      [
+        "AG",
+        "CCCC"
+      ],
+      [
+        "AGC",
+        "CCC"
+      ],
+      [
+        "AGCC",
+        "CC"
+      ],
+      [
+        "AGCCC",
+        "C"
+      ],
+      [
+        "TG",
+        "TATG"
+      ],
+      [
+        "TGTAT",
+        "G"
+      ],
+      [
+        "AG",
+        "ATAA"
+      ],
+      [
+        "AC",
+        "TGGG"
+      ],
+      [
+        "ACTG",
+        "GG"
+      ],
+      [
+        "ACTGG",
+        "G"
+      ],
+      [
+        "A",
+        "ACTCC"
+      ],
+      [
+        "AAC",
+        "TCC"
+      ],
+      [
+        "A",
+        "TTAAAA"
+      ],
+      [
+        "ATT",
+        "AAAA"
+      ],
+      [
+        "T",
+        "TCTAA"
+      ],
+      [
+        "TTC",
+        "TAA"
+      ],
+      [
+        "AG",
+        "ATGG"
+      ],
+      [
+        "AGATG",
+        "G"
+      ],
+      [
+        "AC",
+        "TGCC"
+      ],
+      [
+        "ACTG",
+        "CC"
+      ],
+      [
+        "ACTGC",
+        "C"
+      ],
+      [
+        "A",
+        "AGCG"
+      ],
+      [
+        "AA",
+        "GCG"
+      ],
+      [
+        "AAGC",
+        "G"
+      ],
+      [
+        "A",
+        "ATCG"
+      ],
+      [
+        "AA",
+        "TCG"
+      ],
+      [
+        "AATC",
+        "G"
+      ],
+      [
+        "A",
+        "TGTTG"
+      ],
+      [
+        "ATG",
+        "TTG"
+      ],
+      [
+        "TT",
+        "AATG"
+      ],
+      [
+        "TTAA",
+        "TG"
+      ],
+      [
+        "TG",
+        "TGGC"
+      ],
+      [
+        "TGTG",
+        "GC"
+      ],
+      [
+        "TGTGG",
+        "C"
+      ],
+      [
+        "TGG",
+        "TGG"
+      ],
+      [
+        "T",
+        "CCCG"
+      ],
+      [
+        "TC",
+        "CCG"
+      ],
+      [
+        "TCCC",
+        "G"
+      ],
+      [
+        "A",
+        "AGAAAA"
+      ],
+      [
+        "AAG",
+        "AAAA"
+      ],
+      [
+        "A",
+        "TCTGC"
+      ],
+      [
+        "ATC",
+        "TGC"
+      ],
+      [
+        "ATCTG",
+        "C"
+      ],
+      [
+        "TG",
+        "AAAG"
+      ],
+      [
+        "TGAA",
+        "AG"
+      ],
+      [
+        "AGG",
+        "AGC"
+      ],
+      [
+        "AGGAG",
+        "C"
+      ],
+      [
+        "A",
+        "TGAAC"
+      ],
+      [
+        "ATG",
+        "AAC"
+      ],
+      [
+        "ACC",
+        "TCC"
+      ],
+      [
+        "T",
+        "ATTCC"
+      ],
+      [
+        "TAT",
+        "TCC"
+      ],
+      [
+        "TATT",
+        "CC"
+      ],
+      [
+        "TATTC",
+        "C"
+      ],
+      [
+        "T",
+        "TTCG"
+      ],
+      [
+        "TT",
+        "TCG"
+      ],
+      [
+        "TTTC",
+        "G"
+      ],
+      [
+        "A",
+        "AGTAA"
+      ],
+      [
+        "AAG",
+        "TAA"
+      ],
+      [
+        "T",
+        "TCAGC"
+      ],
+      [
+        "TTC",
+        "AGC"
+      ],
+      [
+        "AC",
+        "TGGC"
+      ],
+      [
+        "ACTG",
+        "GC"
+      ],
+      [
+        "ACTGG",
+        "C"
+      ],
+      [
+        "T",
+        "TGTAA"
+      ],
+      [
+        "TTG",
+        "TAA"
+      ],
+      [
+        "T",
+        "TCATT"
+      ],
+      [
+        "TTC",
+        "ATT"
+      ],
+      [
+        "AG",
+        "ATTC"
+      ],
+      [
+        "AGATT",
+        "C"
+      ],
+      [
+        "T",
+        "TATTG"
+      ],
+      [
+        "TT",
+        "ATTG"
+      ],
+      [
+        "TTATT",
+        "G"
+      ],
+      [
+        "TG",
+        "TGGG"
+      ],
+      [
+        "TGTG",
+        "GG"
+      ],
+      [
+        "TGTGG",
+        "G"
+      ],
+      [
+        "AC",
+        "ATCC"
+      ],
+      [
+        "ACATC",
+        "C"
+      ],
+      [
+        "AG",
+        "TCTC"
+      ],
+      [
+        "AGTC",
+        "TC"
+      ]
+    ]
+  }
+}
