@@ -82,7 +82,7 @@ data_collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False)
 training_args = TrainingArguments(
     output_dir=str(OUTPUT_DIR),
     overwrite_output_dir=True,
-    num_train_epochs=1,
+    num_train_epochs=5,
     per_device_train_batch_size=8,
     per_device_eval_batch_size=8,
     gradient_accumulation_steps=4,  # Effective batch size = 8 * 4 = 32
@@ -123,3 +123,22 @@ print(f"Fine-tuned model saved to {final_model_path}")
 # from huggingface_hub import notebook_login
 # notebook_login()
 # trainer.push_to_hub()
+
+
+LOCAL_MODEL_DIR = "./DNAGPT2_128_finetuned_arabidopsis_final"
+
+HUB_REPO_ID = "vojtam/DNAGPT2_128_finetuned_arabidopsis"
+
+print(f"Loading model and tokenizer from {LOCAL_MODEL_DIR}...")
+model = AutoModelForCausalLM.from_pretrained(LOCAL_MODEL_DIR)
+tokenizer = AutoTokenizer.from_pretrained(LOCAL_MODEL_DIR)
+
+model.push_to_hub(
+    repo_id=HUB_REPO_ID,
+    commit_message="finetune 5 epochs",
+)
+
+tokenizer.push_to_hub(
+    repo_id=HUB_REPO_ID,
+    commit_message="Adding tokenizer",
+)

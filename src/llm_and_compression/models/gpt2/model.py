@@ -9,7 +9,7 @@ import torch.nn as nn
 from huggingface_hub import PyTorchModelHubMixin
 from torch.nn import functional as F
 
-VOCAB_SIZE = 8192
+VOCAB_SIZE = 16
 
 
 class CausalSelfAttention(nn.Module):
