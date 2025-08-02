@@ -230,3 +230,18 @@ plot = (
 # Print the plot
 plot.show()
 ```
+
+
+### HyenaDNA
+
+The task of testing existing genomic language models has turned out to be both easy and difficult. The reason for that
+is that there are hardly any that are suitable for this usecase. Most models used for genomic tasks are not decoder-based == not made for 
+language modelling objective. This is understandable because for most such applications, we want to give the model our sequence, receive
+back the embedding of the sequence and then we want to classify it / predict something useful. While this could be done with decoder model,
+using BERT-style encoders is more straightforward and therefore much more in favour.
+
+as far as I know, these are the autoregressive genomic models:
+- [LongSafari/hyenadna-medium-160k-seqlen-hf](https://huggingface.co/LongSafari/hyenadna-medium-160k-seqlen-hf)
+- HybriDNA - https://arxiv.org/pdf/2502.10807 - no published model or code whatsoever :/
+- [genSLM](https://github.com/ramanathanlab/genslm) - I cannot get this built
+- [megaDNA](https://github.com/lingxusb/megaDNA)
