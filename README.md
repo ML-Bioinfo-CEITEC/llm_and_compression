@@ -10,5 +10,5 @@
 4. Since, unlike natural language, the compressibility of different genomic regions will vary significantly, it might be interesting to create an "information content map" across the human genome.
 5. As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).
 
-- `src/llm_and_compression/arithmetic_encoder/LLMProbabilityModel.py` - LLM interface responsible for token-by-token language modelling designed to be plugged into Arithmetic encoder.
+- `src/llm_and_compression/arithmetic_encoder/GPTProbabilityModel.py` - LLM interface responsible for token-by-token language modelling designed to be plugged into Arithmetic encoder.
 - `src/llm_and_compression/arithmetic_encoder/coder.py` - implementation of the encoding algorithm.
