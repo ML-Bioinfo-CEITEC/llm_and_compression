@@ -38,7 +38,7 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
         dna_seq: str,
         scale_factor: int = 32767,
         batch_size: int = 32,
-        max_context_len: int = 64,
+        max_context_len: int = 1024,
     ):
         self._tokenize(dna_seq)
 
