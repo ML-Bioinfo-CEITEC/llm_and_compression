@@ -54,10 +54,14 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
         batch_size: int = 32,
         max_context_len: int = 1024,
     ):
-        contexts = [
-            token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i]
-            for i in range(1, len(token_ids))
-        ]
+        def context_generator():
+            for i in range(1, len(token_ids)):
+                if i > max_context_len:
+                    yield torch.tensor(
+                        token_ids[i - max_context_len : i],
+                    )
+                else:
+                    yield torch.tensor(token_ids[:i])
 
         start_cdf = self._scale_fix_cdf(
             np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
@@ -65,30 +69,37 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
         )
 
         results = [start_cdf]
-        for i in tqdm(range(0, len(contexts), batch_size)):
-            batch_contexts = contexts[i : i + batch_size]
+        context_iter = context_generator()
+
+        for batch_start in tqdm(range(0, len(token_ids) - 1, batch_size)):
+            batch_contexts = []
+            for _ in range(min(batch_size, len(token_ids) - 1 - batch_start)):
+                try:
+                    batch_contexts.append(next(context_iter))
+                except StopIteration:
+                    break
 
             if not batch_contexts:
-                continue
+                break
 
-            # Pad sequences in the batch
-            longest_batch_context = max([len(context) for context in batch_contexts])
+            longest_batch_context = max(len(context) for context in batch_contexts)
 
-            padded_contexts = [
-                context + [self.pad_token_id] * (longest_batch_context - len(context))
-                for context in batch_contexts
-            ]
-            attention_masks = torch.tensor(
-                [
-                    [
-                        0 if token == self.tokenizer.pad_token_id else 1
-                        for token in context
-                    ]
-                    for context in padded_contexts
-                ],
-                dtype=torch.uint8,
-                device=self.device,
+            lengths = torch.tensor(
+                [len(context) for context in batch_contexts], dtype=torch.long
             )
+            longest_batch_context = lengths.max().item()
+
+            padded_contexts = torch.nn.utils.rnn.pad_sequence(
+                batch_contexts, batch_first=True, padding_value=self.pad_token_id
+            )
+
+            attention_masks = torch.arange(longest_batch_context).unsqueeze(
+                0
+            ) < lengths.unsqueeze(1)
+
+            padded_contexts = padded_contexts.to(self.device)
+            attention_masks = attention_masks.to(self.device)
+
             batch_cdfs = self._next_token_cdf_batch(padded_contexts, attention_masks)
             scaled_cdfs = np.apply_along_axis(
                 self._scale_fix_cdf,
@@ -98,7 +109,13 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
             )
             results.extend(scaled_cdfs)
 
-            del batch_cdfs, scaled_cdfs
+            del (
+                batch_cdfs,
+                scaled_cdfs,
+                padded_contexts,
+                attention_masks,
+                batch_contexts,
+            )
             torch.cuda.empty_cache()
 
         cdfs_result = np.array(results, dtype=np.uint16)
@@ -106,11 +123,8 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
 
     @torch.no_grad()
     def _next_token_cdf_batch(self, ids_batch, attention_masks):
-        # shape: (batch_size, max_context_len (or longest non-padded context, whichever is smaller))
-        batch = torch.tensor(ids_batch, dtype=torch.long).to(self.device)
-
         # shape = (batch_size, seq_len, vocab_size) = for each
-        logits = self.model(batch, return_value="logits")
+        logits = self.model(ids_batch, return_value="logits")
 
         batch_size, seq_len, vocab_size = logits.shape
         last_non_pad_indices = attention_masks.sum(dim=1) - 1
@@ -122,7 +136,7 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
         probs_array = probs.cpu().numpy()
         cdf = probs_array.cumsum(axis=1)
 
-        del batch, logits, probs
+        del ids_batch, logits, probs
         torch.cuda.empty_cache()
 
         return cdf

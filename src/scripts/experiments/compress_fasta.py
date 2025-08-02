@@ -11,6 +11,10 @@ from llm_and_compression.arithmetic_encoder.compress import compress
 from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
     GPTProbabilityModel,
 )
+from llm_and_compression.arithmetic_encoder.megaDNAProbabilityModel import (
+    megaDNAProbabilityModel,
+)
+from llm_and_compression.tokenizers.FixedVocabTokenizer import FixedVocabTokenizer
 from llm_and_compression.utils.hub import get_model, get_tokenizer
 from llm_and_compression.utils.io import read_fasta, write_stats
 from llm_and_compression.utils.metrics import (
@@ -34,6 +38,20 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
 
 
+def get_stats(num_compressed_bits: int, dna_seq: str):
+    comp_percentage = compression_percentage(num_compressed_bits, dna_seq)
+    bpb = bits_per_base(num_compressed_bits, len(dna_seq))
+    complexity = seq_complexity(dna_seq)
+    entropy = seq_entropy(dna_seq)
+
+    return {
+        "comp_percentage": comp_percentage,
+        "bpb": bpb,
+        "complexity": complexity,
+        "entropy": entropy,
+    }
+
+
 def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
     dna_seq_bytes = dna_seq.encode("ascii")
 
@@ -43,10 +61,8 @@ def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
     compressed_size_bits = len(compressed) * 8
     print(compressed_size_bits)
     print("-> computing statistics")
-    comp_percentage = compression_percentage(compressed_size_bits, dna_seq)
-    bpb = bits_per_base(compressed_size_bits, len(dna_seq))
-    complexity = seq_complexity(dna_seq)
-    entropy = seq_entropy(dna_seq)
+
+    stats = get_stats(compressed_size_bits, dna_seq)
 
     run_df = pl.DataFrame(
         {
@@ -56,10 +72,10 @@ def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
             "model": "gzip",
             "len_raw": len(dna_seq),
             "n_tokens": 0,
-            "seq_complexity": complexity,
-            "seq_entropy": entropy,
-            "bpb": bpb,
-            "compression_percentage": comp_percentage,
+            "seq_complexity": stats["complexity"],
+            "seq_entropy": stats["entropy"],
+            "bpb": stats["bpb"],
+            "compression_percentage": stats["comp_percentage"],
         }
     )
     print(f"-> writing encoding statistics into {output_table_path}")
@@ -82,20 +98,14 @@ def compress_hyena(
 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
 
-    compressed = coder.encode()
-    decompressed = coder.decode(compressed, uncompressed_len)
+    compressed_bits = coder.encode()
+    decompressed = coder.decode(compressed_bits, uncompressed_len)
     decompressed = [int(tok_id) for tok_id in decompressed]
     decompressed_seq = tokenizer.decode(decompressed)
 
     assert dna_seq == decompressed_seq
-    comp_percentage = compression_percentage(len(compressed), dna_seq)
-    bpb = bits_per_base(len(compressed), len(dna_seq))
-    complexity = seq_complexity(dna_seq)
-    entropy = seq_entropy(dna_seq)
 
-    entropy = seq_entropy(dna_seq)
-
-    complexity = seq_complexity(dna_seq)
+    stats = get_stats(len(compressed_bits), dna_seq)
 
     run_df = pl.DataFrame(
         {
@@ -105,10 +115,10 @@ def compress_hyena(
             "model": repo_name,
             "len_raw": len(dna_seq),
             "n_tokens": uncompressed_len,
-            "seq_complexity": complexity,
-            "seq_entropy": entropy,
-            "bpb": bpb,
-            "compression_percentage": comp_percentage,
+            "seq_complexity": stats["complexity"],
+            "seq_entropy": stats["entropy"],
+            "bpb": stats["bpb"],
+            "compression_percentage": stats["comp_percentage"],
         }
     )
 
@@ -117,7 +127,56 @@ def compress_hyena(
         write_stats(run_df, Path(output_table_path))
 
 
-def compress_LLM(
+def compress_megaDNA(dna_seq: str, output_table_path: str | None, run_name: str):
+    vocab = {"**": 0, "A": 1, "T": 2, "C": 3, "G": 4, "#": 5}
+
+    tokenizer = FixedVocabTokenizer(vocab, 1024)
+    model = torch.load(
+        "megaDNA_phage_145M.pt",
+        map_location=torch.device(DEVICE),
+        weights_only=False,
+    )
+
+    llm_prob_model = megaDNAProbabilityModel(model, tokenizer, DEVICE)
+
+    print("Beginning to compute token distributions")
+
+    uncompressed_len = llm_prob_model.compute_token_distributions(
+        dna_seq, max_context_len=1024, batch_size=1024
+    )
+
+    coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
+
+    compressed_bits = coder.encode()
+    decompressed = coder.decode(compressed_bits, uncompressed_len)
+    decompressed_seq = tokenizer.decode(decompressed)
+
+    assert dna_seq == decompressed_seq
+
+    stats = get_stats(len(compressed_bits), dna_seq)
+
+    run_df = pl.DataFrame(
+        {
+            "name": run_name,
+            "timestamp": dt.datetime.now(),
+            "method": "GPT",
+            "model": "megaDNA_phage_145M.pt",
+            "len_raw": len(dna_seq),
+            "n_tokens": uncompressed_len,
+            "seq_complexity": stats["complexity"],
+            "seq_entropy": stats["entropy"],
+            "bpb": stats["bpb"],
+            "compression_percentage": stats["comp_percentage"],
+        }
+    )
+    print(run_df)
+    if output_table_path:
+        print(f"-> writing encoding statistics into {output_table_path}")
+        write_stats(run_df, Path(output_table_path))
+    return run_df
+
+
+def compress_GPT(
     dna_seq: str,
     output_table_path: str | None,
     run_name: str,
@@ -130,10 +189,7 @@ def compress_LLM(
 
     compressed_bits, llm_prob_model = compress(dna_seq, model, tokenizer, DEVICE)
 
-    comp_percentage = compression_percentage(len(compressed_bits), dna_seq)
-    bpb = bits_per_base(len(compressed_bits), len(dna_seq))
-    entropy = seq_entropy(dna_seq)
-    complexity = seq_complexity(dna_seq)
+    stats = get_stats(len(compressed_bits), dna_seq)
 
     if information_content_output_path:
         inf_content_df = compute_information_content(llm_prob_model, run_name)
@@ -145,14 +201,14 @@ def compress_LLM(
         {
             "name": run_name,
             "timestamp": dt.datetime.now(),
-            "method": "LLM",
+            "method": "GPT",
             "model": hf_model_repo,
             "len_raw": len(dna_seq),
             "n_tokens": uncompressed_len,
-            "seq_complexity": complexity,
-            "seq_entropy": entropy,
-            "bpb": bpb,
-            "compression_percentage": comp_percentage,
+            "seq_complexity": stats["complexity"],
+            "seq_entropy": stats["entropy"],
+            "bpb": stats["bpb"],
+            "compression_percentage": stats["comp_percentage"],
         }
     )
     print(run_df)
@@ -178,13 +234,13 @@ def compress_fasta(
     else:
         name = run_name
 
-    if method == "LLM":
+    if method == "GPT":
         if not hf_model_repo:
             raise ValueError(
                 "no huggingface repo string was supplied. For compression with LLM, HF model is needed"
             )
 
-        compress_LLM(
+        compress_GPT(
             dna_seq,
             output_table_path,
             name,
@@ -195,6 +251,8 @@ def compress_fasta(
         compress_gzip(dna_seq, output_table_path, name)
     elif method == "hyena":
         compress_hyena(dna_seq, output_table_path, name)
+    elif method == "megaDNA":
+        compress_megaDNA(dna_seq, output_table_path, name)
 
 
 if __name__ == "__main__":
