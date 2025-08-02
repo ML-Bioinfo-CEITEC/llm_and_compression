@@ -169,3 +169,10 @@ cython_debug/
 
 
 .ipynb_checkpoints
+
+hg_cache
+README_files
+data/
+.jupyter_cache
+report_cache
+report_files
