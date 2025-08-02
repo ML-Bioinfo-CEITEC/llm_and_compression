@@ -6,8 +6,8 @@ import torch
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.compress import compress
-from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
-    GPTProbabilityModel,
+from llm_and_compression.arithmetic_encoder.HyenaProbabilityModel import (
+    HyenaProbabilityModel,
 )
 from llm_and_compression.utils.hub import get_hg_dna_dataset, get_model, get_tokenizer
 from llm_and_compression.utils.metrics import (
@@ -28,9 +28,9 @@ def compress_hyena(
     tokenizer = get_tokenizer(repo_name, False)
     model = get_model(repo_name, DEVICE, bfloat16=True)
 
-    llm_prob_model = GPTProbabilityModel(model, tokenizer, DEVICE)
-    uncompressed_len = llm_prob_model.compute_distributions(
-        dna_seq, scale_factor=35000, batch_size=64, max_context_len=2**10
+    llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)
+    uncompressed_len = llm_prob_model.compute_token_distributions(
+        dna_seq, batch_size=64, max_context_len=2**10
     )
 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
