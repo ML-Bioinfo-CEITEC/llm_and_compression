@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "accelerate>=1.8.1",
     "biopython>=1.85",
+    "cdgpt",
     "datasets>=3.2.0",
     "fire>=0.7.0",
     "gdown>=5.2.0",
@@ -32,3 +33,5 @@ dependencies = [
 
 [tool.uv.sources]
 megadna = { git = "https://github.com/lingxusb/megaDNA.git" }
+cdgpt = { git = "https://github.com/vojtam/CDGPT.git" }
+
