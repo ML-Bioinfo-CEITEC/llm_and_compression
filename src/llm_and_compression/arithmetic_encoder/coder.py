@@ -55,14 +55,15 @@ class Coder:
         self.low = low + (symbol_frequency_low * new_range // total_frequency)
         self.high = low + (symbol_frequency_high * new_range // total_frequency) - 1
 
-        # Check for shift condition: MSB bits of low and high are the same
-        msb_bit = self.max_range >> 1
-
-        while ((self.low ^ self.high) & msb_bit) == 0:
+        # since we use XOR, for same bits in both we get 0
+        # and bitwise and with 10000..(MSB) checks that MSB is zero and therefore the MSB bits are the same
+        while ((self.low ^ self.high) & self.top_bit) == 0:
             self._handle_shift_state(is_encoding)
 
+        quarter = self.max_range >> 2
         # Check for underflow condition: second MSB of low is 1 and of high is 0
-        while (self.low & (~self.high) & (self.max_range >> 2)) != 0:
+        # (self.high < 3 * self.quarter) and (self.low >= self.quarter)
+        while (self.low & (~self.high) & quarter) != 0:
             self._handle_underflow_state(is_encoding)
 
     def _handle_shift_state(self, is_encoding: bool) -> None:
