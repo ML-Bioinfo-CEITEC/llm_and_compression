@@ -54,43 +54,55 @@ class HyenaProbabilityModel(LLMProbabilityModel):
         batch_size: int = 32,
         max_context_len: int = 1024,
     ):
-        contexts = [
-            token_ids[i - max_context_len : i] if i > max_context_len else token_ids[:i]
-            for i in range(1, len(token_ids))
-        ]
-        # When we predict the first token, we don't have any previous context => the start cdf will be uniform
+        def context_generator():
+            for i in range(1, len(token_ids)):
+                if i > max_context_len:
+                    yield torch.tensor(
+                        token_ids[i - max_context_len : i],
+                    )
+                else:
+                    yield torch.tensor(token_ids[:i])
+
         start_cdf = self._scale_fix_cdf(
             np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
             scale_factor,
         )
 
         results = [start_cdf]
-        for i in tqdm(range(0, len(token_ids), batch_size)):
-            batch_contexts = contexts[i : i + batch_size]
+        context_iter = context_generator()
+
+        for batch_start in tqdm(range(0, len(token_ids) - 1, batch_size)):
+            batch_contexts = []
+            for _ in range(min(batch_size, len(token_ids) - 1 - batch_start)):
+                try:
+                    batch_contexts.append(next(context_iter))
+                except StopIteration:
+                    break
 
             if not batch_contexts:
-                continue
+                break
 
-            assert self.tokenizer.pad_token_id is not None, (
-                "Tokenizer has no padding token defined"
+            longest_batch_context = max(len(context) for context in batch_contexts)
+
+            lengths = torch.tensor(
+                [len(context) for context in batch_contexts], dtype=torch.long
             )
-            # Pad sequences in the batch
+            longest_batch_context = lengths.max().item()
 
-            longest_batch_context = max([len(context) for context in batch_contexts])
-            padded_contexts = [
-                context
-                + [self.tokenizer.pad_token_id] * (longest_batch_context - len(context))
-                for context in batch_contexts
-            ]
-            # prepare attention mask
-            attention_mask = [
-                [0 if token == self.tokenizer.pad_token_id else 1 for token in context]
-                for context in padded_contexts
-            ]
-            assert attention_mask is not None, "attention mask cannot be None"
-            assert padded_contexts is not None, "padded_contexts cannot be None"
+            padded_contexts = torch.nn.utils.rnn.pad_sequence(
+                batch_contexts,
+                batch_first=True,
+                padding_value=self.tokenizer.pad_token_id,
+            )
 
-            batch_cdfs = self._next_token_cdf_batch(padded_contexts, attention_mask)
+            attention_masks = torch.arange(longest_batch_context).unsqueeze(
+                0
+            ) < lengths.unsqueeze(1)
+
+            padded_contexts = padded_contexts.to(self.device)
+            attention_masks = attention_masks.to(self.device)
+
+            batch_cdfs = self._next_token_cdf_batch(padded_contexts, attention_masks)
             scaled_cdfs = np.apply_along_axis(
                 self._scale_fix_cdf,
                 1,
@@ -99,67 +111,23 @@ class HyenaProbabilityModel(LLMProbabilityModel):
             )
             results.extend(scaled_cdfs)
 
-            del batch_cdfs, scaled_cdfs
-            torch.cuda.empty_cache()
-
         cdfs_result = np.array(results, dtype=np.uint16)
         return cdfs_result
 
     @torch.no_grad()
-    def _next_token_cdf_batch(self, ids_batch, attention_masks=None):
-        assert ids_batch is not None, "ids_batch cannot be None"
-        batch = torch.tensor(ids_batch).to(self.device).int()
-        masks = (
-            torch.tensor(attention_masks, dtype=torch.uint8, device=self.device)
-            if attention_masks is not None
-            else None
-        )
+    def _next_token_cdf_batch(self, ids_batch, attention_masks):
+        # shape = (batch_size, seq_len, vocab_size) = for each
+        outputs = self.model(input_ids=ids_batch)
+        logits = outputs.logits
 
-        forward_kwargs = {"input_ids": batch}
-        if self.uses_attention_mask:
-            if attention_masks is None:
-                raise ValueError(
-                    "Model requires attention_mask, but it was not provided."
-                )
-            forward_kwargs["attention_mask"] = torch.tensor(
-                attention_masks, dtype=torch.long, device=self.device
-            )
-        with torch.autocast(device_type=self.device, dtype=torch.bfloat16):
-            outputs = self.model(**forward_kwargs)
-
-        if masks is not None:
-            last_non_pad_indices = masks.sum(dim=1) - 1
-        else:
-            last_non_pad_indices = torch.tensor([len(seq) - 1 for seq in ids_batch]).to(
-                self.device
-            )
-
-        del batch
-        if masks is not None:
-            del masks
-        torch.cuda.empty_cache()
-
-        # Select logits for the last non-padded token of each sequence
-        batch_size, seq_len, vocab_size = outputs.logits.shape
-
-        logits = outputs.logits[torch.arange(batch_size), last_non_pad_indices].to(
+        batch_size, seq_len, vocab_size = logits.shape
+        last_non_pad_indices = attention_masks.sum(dim=1) - 1
+        logits = logits[torch.arange(batch_size), last_non_pad_indices].to(
             dtype=torch.float16
         )
-
-        # This fix is due to HyenaDNA which has vocab_size = 12 but
-        # adds some padding tokens to get 16 tokens for better tensor alignment on GPUs
-        # but this meant that the distribution for the first token (uniform) would have 12 numbers (I don't want to hardcode it to 16 - I want to use tokenizer's vocab size)
-        # but all the others would have 16 which is a mismatch for tensors
-        # slicing off the logits for padding tokens should not hurt the distribution too much
-        # because the model should learn to give them absolutely miniscule probabilities anyway.
-        true_vocab_size = self.vocab_size
-        logits = logits[:, :true_vocab_size]
-
+        logits = logits[:, : self.vocab_size]
         probs = torch.softmax(logits, dim=-1)
         probs_array = probs.cpu().numpy()
         cdf = probs_array.cumsum(axis=1)
-
-        del outputs, logits, probs
-        torch.cuda.empty_cache()
 
         return cdf
