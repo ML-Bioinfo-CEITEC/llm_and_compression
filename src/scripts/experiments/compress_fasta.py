@@ -8,8 +8,8 @@ import torch
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.compress import compress
-from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
-    GPTProbabilityModel,
+from llm_and_compression.arithmetic_encoder.HyenaProbabilityModel import (
+    HyenaProbabilityModel,
 )
 from llm_and_compression.arithmetic_encoder.megaDNAProbabilityModel import (
     megaDNAProbabilityModel,
@@ -88,24 +88,30 @@ def compress_hyena(
     run_name: str,
     repo_name: str = "LongSafari/hyenadna-medium-160k-seqlen-hf",
 ):
-    tokenizer = get_tokenizer(repo_name, False)
+    tokenizer = get_tokenizer(repo_name, True)
     model = get_model(repo_name, DEVICE, bfloat16=True)
 
-    llm_prob_model = GPTProbabilityModel(model, tokenizer, DEVICE)
-    uncompressed_len = llm_prob_model.compute_distributions(
-        dna_seq, batch_size=64, max_context_len=2**10
+    llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)
+    uncompressed_len = llm_prob_model.compute_token_distributions(
+        dna_seq, batch_size=64, max_context_len=2**11
     )
 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
 
-    compressed_bits = coder.encode()
-    decompressed = coder.decode(compressed_bits, uncompressed_len)
+    compressed = coder.encode()
+    decompressed = coder.decode(compressed, uncompressed_len)
     decompressed = [int(tok_id) for tok_id in decompressed]
     decompressed_seq = tokenizer.decode(decompressed)
 
     assert dna_seq == decompressed_seq
+    comp_percentage = compression_percentage(len(compressed), dna_seq)
+    bpb = bits_per_base(len(compressed), len(dna_seq))
+    complexity = seq_complexity(dna_seq)
+    entropy = seq_entropy(dna_seq)
 
-    stats = get_stats(len(compressed_bits), dna_seq)
+    entropy = seq_entropy(dna_seq)
+
+    complexity = seq_complexity(dna_seq)
 
     run_df = pl.DataFrame(
         {
@@ -115,16 +121,17 @@ def compress_hyena(
             "model": repo_name,
             "len_raw": len(dna_seq),
             "n_tokens": uncompressed_len,
-            "seq_complexity": stats["complexity"],
-            "seq_entropy": stats["entropy"],
-            "bpb": stats["bpb"],
-            "compression_percentage": stats["comp_percentage"],
+            "seq_complexity": complexity,
+            "seq_entropy": entropy,
+            "bpb": bpb,
+            "compression_percentage": comp_percentage,
         }
     )
-
     if output_table_path:
         print(f"-> writing encoding statistics into {output_table_path}")
         write_stats(run_df, Path(output_table_path))
+    print(run_df)
+    return run_df
 
 
 def compress_megaDNA(dna_seq: str, output_table_path: str | None, run_name: str):
@@ -142,7 +149,7 @@ def compress_megaDNA(dna_seq: str, output_table_path: str | None, run_name: str)
     print("Beginning to compute token distributions")
 
     uncompressed_len = llm_prob_model.compute_token_distributions(
-        dna_seq, max_context_len=1024, batch_size=1024
+        dna_seq, max_context_len=1024, batch_size=512
     )
 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
