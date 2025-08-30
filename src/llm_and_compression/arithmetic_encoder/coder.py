@@ -124,7 +124,7 @@ class Coder:
         # flip top bit to 0, move 1 to top, flip top 1 to zero, shift in 1 from right
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
-    def encode(self, static=False) -> List[int]:
+    def encode(self, static=True) -> List[int]:
         if self.prob_model.input_ids is not None:
             data = self.prob_model.input_ids
         elif self.prob_model.input_ids == []:
@@ -159,7 +159,10 @@ class Coder:
         self._reset_coder_state()
         self.decoder_prob_model = copy.deepcopy(self.prob_model)
 
-    def decode(self, encoded: List[int], encoded_len: int, static: bool = False):
+    def decode(self, encoded: List[int], encoded_len: int, static: bool = True):
+        self._reset_coder_state()
+        self.decoder_prob_model.reset_state()
+
         self.low: int = 0
         self.high: int = self.state_mask
         self.encoded = deque(encoded)
@@ -174,7 +177,6 @@ class Coder:
         result = []
         for i in tqdm(range(encoded_len), desc="Decompressing..."):
             symbol = self._decode_symbol(i)
-
             if not static:
                 self.decoder_prob_model.update_table(symbol)
             result.append(symbol)
