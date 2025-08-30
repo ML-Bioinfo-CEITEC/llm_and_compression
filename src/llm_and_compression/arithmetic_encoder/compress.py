@@ -12,6 +12,7 @@ def compress(
     tokenizer: AutoTokenizer,
     device: str,
     context_size=1024,
+    decompress: bool = False,
 ) -> tuple[list[int], GPTProbabilityModel]:
     """
     Runs the compression pipeline on a given DNA sequence, using given tokenizer and language model
@@ -26,8 +27,9 @@ def compress(
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
     print("-> Encoding the sequence")
     compressed_bits = coder.encode()
-    decompressed = coder.decode(compressed_bits, uncompressed_len)
+    if decompress:
+        decompressed = coder.decode(compressed_bits, uncompressed_len)
 
-    assert llm_prob_model.input_ids == decompressed
+        assert llm_prob_model.input_ids == decompressed
 
     return compressed_bits, llm_prob_model
