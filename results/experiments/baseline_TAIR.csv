@@ -1,0 +1,2 @@
+name,timestamp,method,tokenizer,len_raw,n_tokens,seq_complexity,seq_entropy,bpb,compression_percentage
+TAIR1,2025-08-26T16:39:16.898047,Baseline-Unigram,vojtam/DNAGPT2_128,30263312,9787851,1.0,1.9416279304861543,2.0318850098098977,-1.5942504904948862
