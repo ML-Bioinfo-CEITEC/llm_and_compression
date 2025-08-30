@@ -25,14 +25,13 @@ class TestLLMCoder(unittest.TestCase):
 
 class TestDNAEncoding(TestLLMCoder):
     def test_ACGT(self):
-        seq = "ACGT"
+        seq = "ACGT" * 10
         llm_prob_model = GPTProbabilityModel(self.model, self.tokenizer, DEVICE)
 
-        uncompressed_len = llm_prob_model.compute_distributions_kv(seq)
+        uncompressed_len = llm_prob_model.compute_token_distributions(seq)
 
         coder = Coder(llm_prob_model, reset_model_after_finish=True)
         compressed_bits = coder.encode()
         decompressed = coder.decode(compressed_bits, uncompressed_len)
-
         self.assertEqual(decompressed, llm_prob_model.input_ids)
         self.assertEqual(self.tokenizer.decode(decompressed), seq)

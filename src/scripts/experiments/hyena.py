@@ -25,7 +25,7 @@ def compress_hyena(
     run_name: str,
     repo_name: str = "LongSafari/hyenadna-medium-160k-seqlen-hf",
 ):
-    tokenizer = get_tokenizer(repo_name, False)
+    tokenizer = get_tokenizer(repo_name, True)
     model = get_model(repo_name, DEVICE, bfloat16=True)
 
     llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)
