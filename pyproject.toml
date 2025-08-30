@@ -21,7 +21,7 @@ dependencies = [
     "nbformat>=5.10.4",
     "numpy>=2.2.2",
     "plotnine>=0.14.5",
-    "polars>=1.21.0",
+    "polars==1.32.3",
     "seaborn>=0.13.2",
     "sentencepiece>=0.2.0",
     "torch>=2.5.1",
