@@ -122,7 +122,7 @@ class LLMProbabilityModel(ProbabilityModel):
         mask = diff == 0
         adjustments = np.cumsum(mask)
         result = scaled + adjustments
-        result = np.uint16(result)
+        result = np.uint32(result)
 
         assert self.is_strictly_increasing(result), (
             "CDF needs to be strictly increasing"
