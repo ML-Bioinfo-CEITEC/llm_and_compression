@@ -113,9 +113,11 @@ class GPTProbabilityModel(LLMProbabilityModel):
                     i += chunk_size
                     pbar.update(chunk_size)
 
-        self.cdfs = np.array(
-            all_scaled_cdfs[:-1], dtype=np.uint16
-        )  # we are not interested in prediction beyond the very last token, so remove the last cdf
+        if len(all_scaled_cdfs) > 1:
+            all_scaled_cdfs = all_scaled_cdfs[
+                :-1
+            ]  # we are not interested in prediction beyond the very last token, so remove the last cdf
+        self.cdfs = np.array(all_scaled_cdfs, dtype=np.uint16)
         assert len(self.cdfs) == len(self.input_ids), (
             f"CDF length {len(self.cdfs)} != input_ids length {len(self.input_ids)}"
         )
