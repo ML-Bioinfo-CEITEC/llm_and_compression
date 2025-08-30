@@ -6,6 +6,9 @@ import fire
 import polars as pl
 import torch
 
+from llm_and_compression.arithmetic_encoder.BaselineProbabilityModel import (
+    BaselineProbabilityModel,
+)
 from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.compress import compress
 from llm_and_compression.arithmetic_encoder.HyenaProbabilityModel import (
@@ -50,6 +53,49 @@ def get_stats(num_compressed_bits: int, dna_seq: str):
         "complexity": complexity,
         "entropy": entropy,
     }
+
+
+def nonN_blocks(seq: str):
+    blocks = []
+    i, L = 0, len(seq)
+    while i < L:
+        # skip Ns
+        if seq[i] in "Nn":
+            i += 1
+            continue
+        j = i
+        while j < L and seq[j] not in "Nn":
+            j += 1
+        blocks.append((i, j))  # [start,end) in ORIGINAL coords
+        i = j
+    return blocks
+
+
+def compute_inf_content_blocks(
+    dna_seq: str,
+    chrom: str,
+    model,
+    tokenizer,
+    device,
+) -> pl.DataFrame:
+    dfs = []
+    for start, end in nonN_blocks(dna_seq):
+        print(f"start: {start} | end: {end}")
+        subseq = dna_seq[start:end]  # contains no 'N'
+
+        _, llm_prob_model = compress(subseq, model, tokenizer, device)
+        df = compute_information_content(llm_prob_model, chrom)
+        # shift to original reference coordinates
+        df = df.with_columns(
+            pl.col("start") + start,
+            pl.col("end") + start,
+        )
+        dfs.append(df)
+    return (
+        pl.concat(dfs, how="vertical")
+        if dfs
+        else pl.DataFrame({"chrom": [], "start": [], "end": [], "value": []})
+    )
 
 
 def compress_gzip(dna_seq: str, output_table_path: str | Path, run_name: str):
@@ -109,10 +155,6 @@ def compress_hyena(
     complexity = seq_complexity(dna_seq)
     entropy = seq_entropy(dna_seq)
 
-    entropy = seq_entropy(dna_seq)
-
-    complexity = seq_complexity(dna_seq)
-
     run_df = pl.DataFrame(
         {
             "name": run_name,
@@ -134,12 +176,58 @@ def compress_hyena(
     return run_df
 
 
+def compress_baseline(
+    dna_seq: str,
+    output_table_path: str | Path,
+    run_name: str,
+    tokenizer_repo_name: str = "vojtam/DNAGPT2_128",
+):
+    tokenizer = get_tokenizer(tokenizer_repo_name)
+    prob_model = BaselineProbabilityModel(tokenizer)
+
+    uncompressed_len = prob_model.compute_token_distributions(dna_seq)
+    coder = Coder(prob_model, state_bits=64, reset_model_after_finish=True)
+
+    compressed = coder.encode()
+    # decompressed = coder.decode(compressed, uncompressed_len)
+    # decompressed = [int(tok_id) for tok_id in decompressed]
+    # decompressed_seq = tokenizer.decode(decompressed)
+
+    # assert dna_seq == decompressed_seq
+    comp_percentage = compression_percentage(len(compressed), dna_seq)
+    bpb = bits_per_base(len(compressed), len(dna_seq))
+    # complexity = seq_complexity(dna_seq)
+    # entropy = seq_entropy(dna_seq)
+
+    # complexity = seq_complexity(dna_seq)
+
+    run_df = pl.DataFrame(
+        {
+            "name": run_name,
+            "timestamp": dt.datetime.now(),
+            "method": "Baseline-Unigram",
+            "tokenizer": tokenizer_repo_name,
+            "len_raw": len(dna_seq),
+            "n_tokens": uncompressed_len,
+            # "seq_complexity": complexity,
+            # "seq_entropy": entropy,
+            "bpb": bpb,
+            "compression_percentage": comp_percentage,
+        }
+    )
+    if output_table_path:
+        print(f"-> writing encoding statistics into {output_table_path}")
+        write_stats(run_df, Path(output_table_path))
+    print(run_df)
+    return run_df
+
+
 def compress_megaDNA(dna_seq: str, output_table_path: str | None, run_name: str):
     vocab = {"**": 0, "A": 1, "T": 2, "C": 3, "G": 4, "#": 5}
 
     tokenizer = FixedVocabTokenizer(vocab, 1024)
     model = torch.load(
-        "megaDNA_phage_145M.pt",
+        "results/models/megaDNA_phage_145M.pt",
         map_location=torch.device(DEVICE),
         weights_only=False,
     )
@@ -188,13 +276,15 @@ def compress_GPT(
     output_table_path: str | None,
     run_name: str,
     hf_model_repo: str,
-    information_content_output_path: Path | None,
+    information_content_output_path: Path | None = None,
 ):
     model = get_model(hf_model_repo, DEVICE)
     tokenizer = get_tokenizer(hf_model_repo)
     uncompressed_len = len(tokenizer.encode(dna_seq))
 
-    compressed_bits, llm_prob_model = compress(dna_seq, model, tokenizer, DEVICE)
+    compressed_bits, llm_prob_model = compress(
+        dna_seq, model, tokenizer, DEVICE, decompress=False
+    )
 
     stats = get_stats(len(compressed_bits), dna_seq)
 
@@ -234,7 +324,9 @@ def compress_fasta(
     hf_model_repo: str | None = None,
     information_content_path: str | None = None,
 ) -> None:
-    dna_seq, header = read_fasta(Path(fasta_path))
+    dna_seq, header = read_fasta(
+        Path(fasta_path), keep_N=bool(information_content_path)
+    )
 
     if (use_fasta_header or run_name is None) and header is not None:
         name = header.replace(" ", "_")
@@ -246,20 +338,28 @@ def compress_fasta(
             raise ValueError(
                 "no huggingface repo string was supplied. For compression with LLM, HF model is needed"
             )
-
-        compress_GPT(
-            dna_seq,
-            output_table_path,
-            name,
-            hf_model_repo,
-            Path(information_content_path),
-        )
+        if information_content_path:
+            result_df = compute_inf_content_blocks(
+                dna_seq,
+                name,
+                get_model(hf_model_repo, DEVICE),
+                get_tokenizer(hf_model_repo),
+                DEVICE,
+            )
+            print(result_df)
+            result_df.write_csv(
+                information_content_path, include_header=False, separator="\t"
+            )
+        else:
+            compress_GPT(dna_seq, output_table_path, name, hf_model_repo)
     elif method == "gzip":
         compress_gzip(dna_seq, output_table_path, name)
     elif method == "hyena":
         compress_hyena(dna_seq, output_table_path, name)
     elif method == "megaDNA":
         compress_megaDNA(dna_seq, output_table_path, name)
+    elif method == "baseline":
+        compress_baseline(dna_seq, output_table_path, name)
 
 
 if __name__ == "__main__":
