@@ -15,7 +15,7 @@ def write_stats(stats_df: pl.DataFrame, output_path: Path):
             stats_df.write_csv(file, include_header=True)
 
 
-def read_fasta(fasta_path: Path) -> tuple[str, Optional[str]]:
+def read_fasta(fasta_path: Path, keep_N: bool = False) -> tuple[str, Optional[str]]:
     print("-> Reading the fasta file")
     header = []
     dna = []
@@ -29,7 +29,11 @@ def read_fasta(fasta_path: Path) -> tuple[str, Optional[str]]:
             if line.startswith(">"):
                 header.append(line)
             else:
-                dna.append(re.sub("[^ACTG]", "", line.upper()))
+                if keep_N:
+                    dna.append(re.sub("[^NACTG]", "", line.upper()))
+                else:
+                    dna.append(re.sub("[^ACTG]", "", line.upper()))
+
     dna_seq = "".join(dna)
     if header:
         return dna_seq, header[0]
