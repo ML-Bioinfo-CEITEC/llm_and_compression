@@ -1,0 +1,2 @@
+name,timestamp,method,model,len_raw,n_tokens,seq_complexity,seq_entropy,bpb,compression_percentage
+chrM,2025-08-31T13:00:49.425163,GPT,megaDNA_phage_145M.pt,16568,16568,0.4168083071708679,1.9304341319627096,1.9138097537421535,4.309512312892327
