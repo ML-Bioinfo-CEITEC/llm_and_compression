@@ -22,6 +22,7 @@ dependencies = [
     "numpy>=2.2.2",
     "plotnine>=0.14.5",
     "polars==1.32.3",
+    "pyranges>=0.1.4",
     "seaborn>=0.13.2",
     "sentencepiece>=0.2.0",
     "torch>=2.5.1",
@@ -31,7 +32,12 @@ dependencies = [
     "wandb>=0.19.4",
 ]
 
+
+
 [tool.uv.sources]
 megadna = { git = "https://github.com/lingxusb/megaDNA.git" }
 cdgpt = { git = "https://github.com/vojtam/CDGPT.git" }
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
