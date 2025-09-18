@@ -33,20 +33,96 @@ class HyenaProbabilityModel(LLMProbabilityModel):
         tokenizer_output = self.tokenizer(dna_seq, add_special_tokens=False)
         self.input_ids = tokenizer_output["input_ids"]
 
+    def compute_token_distributions_fast(
+        self,
+        dna_seq: str,
+        scale_factor: int = 32767,
+        stride: int = 32,
+        max_context_len: int = 128,
+    ):
+        self._tokenize(dna_seq)
+
+        # self.cdfs = self._precompute_cdfs_batch(
+        #     self.input_ids, scale_factor, batch_size, max_context_len
+        # )
+
+        self.cdfs = self.precompute_cdfs_chunked(scale_factor, stride, max_context_len)
+        return len(self.input_ids)
+
     def compute_token_distributions(
         self,
         dna_seq: str,
         scale_factor: int = 32767,
         batch_size: int = 32,
-        max_context_len: int = 64,
+        max_context_len: int = 128,
     ):
         self._tokenize(dna_seq)
 
         self.cdfs = self._precompute_cdfs_batch(
             self.input_ids, scale_factor, batch_size, max_context_len
         )
+
         return len(self.input_ids)
 
+    @torch.no_grad()
+    def precompute_cdfs_chunked(
+        self, scale_factor: int, stride: int, max_context_len: int
+    ):
+        assert stride < max_context_len, (
+            "Stride must be smaller than the maximum context length of the model"
+        )
+        start_cdf = self._scale_fix_cdf(
+            np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
+            scale_factor,
+        )
+
+        num_tokens = len(self.input_ids)
+        all_cdfs = np.zeros((num_tokens, self.vocab_size), dtype=np.uint16)
+        all_cdfs[0] = start_cdf
+        num_computed = 1
+
+        start_window = 0
+        end_window = min(max_context_len, num_tokens)
+        with tqdm(total=num_tokens, desc="Computing CDFs") as pbar:
+            pbar.update(1)
+            while num_computed != num_tokens:
+                input_chunk = (
+                    torch.tensor(self.input_ids[start_window:end_window])
+                    .to(self.device)
+                    .unsqueeze(0)
+                )
+                logits = self.model(input_ids=input_chunk).logits[
+                    :, :, : self.vocab_size
+                ]
+
+                window_len = end_window - start_window
+                # logits[j] predicts token at global pos (start_window + 1 + j)
+                rel_start = max(0, num_computed - (start_window + 1))
+                rel_end = max(0, window_len - 1)
+
+                logits_to_add = logits[:, rel_start:rel_end, :]
+                num_new_logits = logits_to_add.shape[1]
+
+                probs = torch.softmax(logits_to_add, dim=-1)
+                probs_array = probs.cpu().numpy()[0]
+                cdfs = probs_array.cumsum(axis=1)
+
+                if num_new_logits > 0:
+                    scaled_cdfs = np.apply_along_axis(
+                        self._scale_fix_cdf, 1, cdfs, scale_factor=scale_factor
+                    )
+                    all_cdfs[num_computed : num_computed + num_new_logits] = scaled_cdfs
+                    num_computed += num_new_logits
+                    pbar.update(num_new_logits)
+
+                start_window += stride
+                end_window = min(start_window + max_context_len, num_tokens)
+
+            assert all_cdfs.shape[0] == num_tokens
+        self.cdfs = all_cdfs
+        return all_cdfs
+
+    @torch.inference_mode()
     def _precompute_cdfs_batch(
         self,
         token_ids,
@@ -128,6 +204,7 @@ class HyenaProbabilityModel(LLMProbabilityModel):
         logits = logits[:, : self.vocab_size]
         probs = torch.softmax(logits, dim=-1)
         probs_array = probs.cpu().numpy()
+        print(probs_array.shape)
         cdf = probs_array.cumsum(axis=1)
 
         return cdf

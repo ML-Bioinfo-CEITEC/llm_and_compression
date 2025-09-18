@@ -5,6 +5,7 @@ import torch
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from llm_and_compression.arithmetic_encoder.coder import Coder
 from llm_and_compression.arithmetic_encoder.LLMProbabilityModel import (
     LLMProbabilityModel,
 )
@@ -37,15 +38,139 @@ class megaDNAProbabilityModel(LLMProbabilityModel):
         self,
         dna_seq: str,
         scale_factor: int = 32767,
-        batch_size: int = 32,
+        stride: int = 32,
         max_context_len: int = 1024,
     ):
         self._tokenize(dna_seq)
 
-        self.cdfs = self._precompute_cdfs_batch(
-            self.input_ids, scale_factor, batch_size, max_context_len
-        )
+        # self.cdfs = self._precompute_cdfs_batch(
+        #     self.input_ids, scale_factor, batch_size, max_context_len
+        # )
+
+        self.cdfs = self.precompute_cdfs_fast(scale_factor, stride, max_context_len)
         return len(self.input_ids)
+
+    @torch.no_grad()
+    def encode_chunked(
+        self,
+        dna_seq: str,
+        coder: Coder,
+        scale_factor: int,
+        stride: int,
+        max_context_len: int,
+    ):
+        self._tokenize(dna_seq)
+
+        assert stride < max_context_len, (
+            "Stride must be smaller than the maximum context length of the model"
+        )
+        start_cdf = self._scale_fix_cdf(
+            np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
+            scale_factor,
+        )
+
+        num_tokens = len(self.input_ids)
+        num_computed = 1
+
+        start_window = 0
+        end_window = min(max_context_len, num_tokens)
+        with tqdm(total=num_tokens, desc="Computing CDFs") as pbar:
+            pbar.update(1)
+            while num_computed != num_tokens:
+                input_chunk = (
+                    torch.tensor(self.input_ids[start_window:end_window])
+                    .to(self.device)
+                    .unsqueeze(0)
+                )
+                logits = self.model(input_chunk, return_value="logits")[
+                    :, :, : self.vocab_size
+                ]
+
+                window_len = end_window - start_window
+                # logits[j] predicts token at global pos (start_window + 1 + j)
+                rel_start = max(0, num_computed - (start_window + 1))
+                rel_end = max(0, window_len - 1)
+
+                logits_to_add = logits[:, rel_start:rel_end, :]
+                num_new_logits = logits_to_add.shape[1]
+
+                probs = torch.softmax(logits_to_add, dim=-1)
+                probs_array = probs.cpu().numpy()[0]
+                cdfs = probs_array.cumsum(axis=1)
+
+                if num_new_logits > 0:
+                    scaled_cdfs = np.apply_along_axis(
+                        self._scale_fix_cdf, 1, cdfs, scale_factor=scale_factor
+                    )
+                    tokens_with_new_logits = input_chunk[0][rel_start + 1 : rel_end + 1]
+                    if num_computed == 1:
+                        start_cdf = np.expand_dims(start_cdf, 0)
+                        scaled_cdfs = np.concatenate((start_cdf, scaled_cdfs), axis=0)
+                        tokens_with_new_logits = input_chunk[0][rel_start : rel_end + 1]
+                    num_computed += num_new_logits
+                    pbar.update(num_new_logits)
+                    assert len(tokens_with_new_logits) == len(scaled_cdfs)
+                    coder.encode_chunk(tokens_with_new_logits, scaled_cdfs)
+
+                start_window += stride
+                end_window = min(start_window + max_context_len, num_tokens)
+
+        coder.finish_encoding()
+        return coder.encoded_result
+
+    @torch.inference_mode()
+    def precompute_cdfs_fast(
+        self, scale_factor: int, stride: int, max_context_len: int
+    ):
+        assert stride < max_context_len, (
+            "Stride must be smaller than the maximum context length of the model"
+        )
+        start_cdf = self._scale_fix_cdf(
+            np.array([[1 / self.vocab_size for _ in range(self.vocab_size)]]).cumsum(),
+            scale_factor,
+        )
+
+        results = [start_cdf]
+
+        num_tokens = len(self.input_ids)
+        end_window = min(max_context_len, num_tokens)
+        with tqdm(total=num_tokens, desc="Computing CDFs") as pbar:
+            pbar.update(1)  # for the initial CDF
+            while len(results) < num_tokens:
+                start_window = max(0, end_window - max_context_len)
+
+                input_chunk = (
+                    torch.tensor(self.input_ids[start_window : end_window - 1])
+                    .to(self.device)
+                    .unsqueeze(0)
+                )
+                logits = self.model(input_chunk, return_value="logits")
+                logits = logits[0, :, : self.vocab_size]
+
+                i_start = len(results)
+                i_end = min(end_window - 1, num_tokens - 1)
+
+                take_from = max(i_start, start_window + 1)
+                take_to = i_end
+                offset = start_window + 1
+                relevant_logits = logits[(take_from - offset) : (take_to - offset + 1)]
+
+                probs = torch.softmax(relevant_logits, dim=-1)
+                cdfs = torch.cumsum(probs, dim=-1).cpu().numpy()
+                scaled_cdfs = np.apply_along_axis(
+                    self._scale_fix_cdf, 1, cdfs, scale_factor=scale_factor
+                )
+
+                results.extend(scaled_cdfs)
+                end_window = min(end_window + stride, num_tokens)
+                pbar.update(len(scaled_cdfs))
+
+            cdfs_result = np.array(results, dtype=np.uint16)
+        assert (
+            cdfs_result.shape[0] == num_tokens
+            and cdfs_result.shape[1] == self.vocab_size
+        ), cdfs_result.shape
+        return cdfs_result
 
     def _precompute_cdfs_batch(
         self,

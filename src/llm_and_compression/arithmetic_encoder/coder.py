@@ -124,7 +124,25 @@ class Coder:
         # flip top bit to 0, move 1 to top, flip top 1 to zero, shift in 1 from right
         self.high = ((self.high ^ self.top_bit) << 1) | self.top_bit | 1
 
-    def encode(self, static=True) -> List[int]:
+    def finish_encoding(self):
+        self.encoded_result.append(1)
+
+    def encode_chunk(self, input_ids_chunk, cdfs_chunk) -> List[int]:
+        def get_low(cdfs, symbol: int, position: int) -> int:
+            if symbol == 0:
+                return 0
+            return int(cdfs[position][symbol - 1])
+
+        def get_high(cdfs, symbol: int, position: int) -> int:
+            return int(cdfs[position][symbol])
+
+        for i, token in enumerate(input_ids_chunk):
+            total_freq = int(cdfs_chunk[i][-1])
+            symbol_freq_low = get_low(cdfs_chunk, token, i)
+            symbol_freq_high = get_high(cdfs_chunk, token, i)
+            self.process_symbol(total_freq, symbol_freq_low, symbol_freq_high)
+
+    def encode(self, static=True, finish_encoding=True) -> List[int]:
         if self.prob_model.input_ids is not None:
             data = self.prob_model.input_ids
         elif self.prob_model.input_ids == []:
@@ -139,7 +157,8 @@ class Coder:
             self.process_symbol(total_freq, symbol_freq_low, symbol_freq_high)
             if not static:
                 self.prob_model.update_table(symbol)
-        self.encoded_result.append(1)
+        if finish_encoding:
+            self.finish_encoding()
         # if self.reset_model:
         #     self._reset_models_and_state()
         return self.encoded_result
