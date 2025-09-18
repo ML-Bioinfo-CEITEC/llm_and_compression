@@ -24,8 +24,8 @@ model = CDGPT(tokenizer.vocab_size, pad_id=tokenizer.pad_id).to(DEVICE)
 model.load_state_dict(state["model"], strict=True)
 
 model.eval()
-dna_seq = "ACGTCGTT" * 50
 
+dna_seq = "ACGTCGTAGGATGTGA" * 100
 token_ids = tokenizer.encode(dna_seq, bos=False, eos=False)
 token_ids = token_ids.unsqueeze(0)
 # output = model(token_ids)
@@ -36,11 +36,13 @@ from llm_and_compression.arithmetic_encoder.CDGPTProbabilityModel import (
 from llm_and_compression.arithmetic_encoder.coder import Coder
 
 llm_prob_model = CDGPTProbabilityModel(model, tokenizer, DEVICE)
-uncompressed_len = llm_prob_model.compute_token_distributions(
-    dna_seq, scale_factor=70000, max_context_len=512
+
+coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=False)
+
+compressed = llm_prob_model.encode_chunked(
+    dna_seq, coder, scale_factor=70000, max_context_len=8, stride=2
 )
 cdfs = llm_prob_model.cdfs
-coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=False)
 
 compressed = coder.encode(static=True)
 decompressed = coder.decode(compressed, uncompressed_len, static=True)
