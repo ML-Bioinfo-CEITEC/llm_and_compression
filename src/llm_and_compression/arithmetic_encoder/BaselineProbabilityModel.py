@@ -20,8 +20,7 @@ class BaselineProbabilityModel(LLMProbabilityModel):
         self.input_ids = tokenizer_output["input_ids"]
 
     def compute_token_distributions(self, dna_seq: str, scale_factor: int = 32767):
-        self.input_ids = self.tokenizer(dna_seq, add_special_tokens=False)["input_ids"]
-
+        self._tokenize(dna_seq)
         # Calculate freq of each token
         counts = Counter(self.input_ids)
 
