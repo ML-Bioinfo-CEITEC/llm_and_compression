@@ -6,7 +6,6 @@ execute:
 format:
   html:
     theme: Litera
-    code-fold: true
     page-layout: article
     fontsize: 1.3em
     df-print: kable
@@ -19,17 +18,155 @@ format:
     code-block-border-left: "#31BAE9"
 ---
 
-> This will be a running report of the "want todos", "need todos", "doings", and "dones". Over time, I hope that I will go from many "todos" and few "dones" to lots of "dones" and few "todos".
 
 # 1) Tasks
 
-1.  Test existing genomic language models.
-2.  Determine their compression ratio on the human genome (or other organisms) and compare it with standard compression models (e.g., gzip, 7zip).
-3.  It could also be interesting to analyze how much of the compression is attributed to the tokenizer versus the language model itself.
-4.  Since, unlike natural language, the compressibility of different genomic regions will vary significantly, it might be interesting to create an "information content map" across the human genome.
-5.  As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).
+1.  Test existing genomic language models and determine their compression ratio on the human genome (or other organisms) and compare it with standard compression models (e.g., gzip, 7zip).
+2.  It could also be interesting to analyze how much of the compression is attributed to the tokenizer versus the language model itself.
+3.  Since, unlike natural language, the compressibility of different genomic regions will vary significantly, it might be interesting to create an "information content map" across the human genome.
+4.  As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).
 
 ## 1. Test existing language models trained on genomic sequences.
+
+### Compression on human genome (hg38)
+
+
+These are the autoregressive genomic models I found that could work in this setting:
+
+  
+
+- [HybriDNA](https://arxiv.org/pdf/2502.10807) - No published model or code whatsoever :/
+
+- [genSLM](https://github.com/ramanathanlab/genslm) - I cannot get this to work
+
+- [megaDNA](https://github.com/lingxusb/megaDNA)
+
+- [CD-GPT](https://github.com/vojtam/CDGPT)
+
+- [LongSafari/hyenadna-medium-160k-seqlen-hf](https://huggingface.co/LongSafari/hyenadna-medium-160k-seqlen-hf)
+
+
+::: {.callout-note title="megaDNA" collapse="false"}
+megaDNA is a decoder-only transformer model, trained on approximately 99,000 bacteriophage genomes \cite{shaoLongcontextLanguageModel2024}.
+It uses nucleotide-level tokenization, treating each nucleotide as a separate token.
+The model builds on top of the MEGABYTE multiscale architecture \cite{yuMEGABYTEPredictingMillionbyte2023},
+whose core idea is to use multiple transformer models with differing context resolutions. 
+The input nucleotide embeddings are processed by:
+
+- **Local layer** with context window of size 16, which captures short-range sequence motifs.
+- **Middle layer** with context window of size 1024, which models gene-level information.
+- **Global layer** with context window of size 96,000, which models dependencies across the entire (bacteriophage) genome.
+
+
+The hierarchical structure helps megaDNA capture both the fine-grained local dependencies, as well as the long-range genome-wide signals.
+:::
+
+::: {.callout-note title="CD-GPT" collapse="false"}
+Central Dogma Generative Pretrained Transformer (CD-GPT) is a model that encompasses all three key players of the central dogma of 
+molecular biology: DNA, RNA, and amino acids \cite{zhuCDGPTBiologicalFoundation2025}. It learns to model them jointly, using a shared vocabulary of 64,000 tokens trained with BPE.
+The training is done in three stages: 
+
+
+1. **Mono-sequence pretrain**. The model is trained on the causal language modelling task using DNA, RNA, and protein sequences.
+
+2. **Central dogma pretrain**. The model is pretrained on transcription (DNA -> RNA) and translation (RNA -> Protein). This allows the learned representations to get closer in the shared space.
+
+3. **Protein structure pretrain**. The model is trained on protein structure data.
+
+
+Thanks to this pretraining across all domains, CD-GPT can perform mono-molecular tasks, such as promoter detection or secondary structure prediction, cross-molecular tasks, including RNA-protein interaction prediction, and also generative tasks.
+:::
+
+::: {.callout-note title="hyenaDNA" collapse="false"}
+HyenaDNA takes a different approach as it replaces the attention mechanism with global convolutions with a gating mechanism \cite{nguyenHyenaDNALongRangeGenomic2023}.
+This design enables much longer context windows than previous attention-based genomic models: up to one million tokens, compared to a few thousand in most Transformer architectures.
+Such long contexts allow HyenaDNA to model dependencies between distant regulatory motifs and their target sites without downsampling the sequence.
+In contrast to common $k$-mer tokenization, HyenaDNA uses single-nucleotide tokens to preserve information at SNP resolution, similarly to megaDNA.
+
+Architecturally, HyenaDNA is a decoder-only stack of $N$ blocks, each containing a Hyena operator, a feed-forward MLP, and residual connections around both components.
+The Hyena Operator, shown in \textbf{Figure} \ref{fig:hyenaDNA_block}, is composed of a sequence of long convolutions and element-wise gates. The Long convolutions
+are designed to mimic the global context of Attention mechanism. The filter of the convolution is generated by
+a small MLP and the convolution itself is performed in the frequency domain which lowers its complexity to subquadratic, allowing much faster training.
+
+Upon release, HyenaDNA achieved state-of-the-art performance on 7 of 8 GenomicBenchmarks datasets \cite{gresovaGenomicBenchmarksCollection2023}, while being orders of magnitude smaller and faster than prior Transformer-based genomic foundation models.
+:::
+
+::: {.callout-note title="Baseline" collapse="false"}
+I am using a simple probability model that calculates the frequency of each token in the input and uses it as the fixed probability for the whole sequence encoding.
+
+In code, it looks like this:
+
+```{python}
+#| code-block-bg: true
+#| code-block-border-left: "#31BAE9"
+#| eval: false
+#| echo: true
+class BaselineProbabilityModel(LLMProbabilityModel):
+    def __init__(self, tokenizer):
+        self.tokenizer = tokenizer
+        self.vocab_size = tokenizer.vocab_size
+        self.symbols = list(range(self.vocab_size))
+        self.cdfs = None
+        self.input_ids = None
+
+    def _tokenize(self, dna_seq: str):
+        tokenizer_output = self.tokenizer(dna_seq, add_special_tokens=False)
+        self.input_ids = tokenizer_output["input_ids"]
+
+    def compute_token_distributions(self, dna_seq: str, scale_factor: int = 32767):
+        self._tokenize(dna_seq)
+        # Calculate freq of each token
+        counts = Counter(self.input_ids)
+
+        probs = np.zeros(self.vocab_size)
+        for token_id, count in counts.items():
+            probs[token_id] = count
+
+        probs += 1
+        probs /= probs.sum()
+
+        cdf = probs.cumsum()
+        cdf = self._scale_fix_cdf(cdf, scale_factor)
+
+        # The CDF is the same for every token
+        self.cdfs = np.array([cdf] * len(self.input_ids), dtype=np.uint16)
+        return len(self.input_ids)
+
+```
+:::
+
+::: {.callout-note title="gzip" collapse="false"}
+Compression with gzip is done very simply:
+
+```{python}
+#| code-block-bg: true
+#| code-block-border-left: "#31BAE9"
+#| eval: false
+#| echo: true
+def compress_gzip(dna_seq: str):
+    dna_seq_bytes = dna_seq.encode("ascii")
+
+    compressed_bytes = gzip.compress(dna_seq_bytes, compresslevel=9)
+    compressed_size_bits = len(compressed_bytes) * 8
+```
+:::
+
+```{python}
+#| echo: false
+import polars as pl
+```
+
+::: {#hg38-compression-plot layout-ncol=1}
+
+Here is the compression performance of those models on the human genome assembly hg38
+
+![hg38 compression](../results/figures_plots/hg38_mean_compression_bar_plt.png){#plt-hg38-bar .lightbox}
+
+per-chromosome results:
+![hg38 per-chromosome compression](../results/figures_plots/per_chrom_compression.png){#plt-hg38-per-chrom-bar .lightbox} 
+:::
+
+
 
 ### DNAGPT2 pretraining
 
@@ -77,11 +214,11 @@ training_callout <- function(vocab_size) {
 
 [HuggingFace link](https://huggingface.co/vojtam/DNAGPT2_%s)
 
-![train loss](figures/%s/%s_train_loss.png){.lightbox}
+![train loss](../results/figures_plots/dnagpt2/%s/%s_train_loss.png){.lightbox}
 
-![val loss](figures/%s/%s_val_loss.png){.lightbox}
+![val loss](../results/figures_plots/dnagpt2/%s/%s_val_loss.png){.lightbox}
 
-![val perplexity](figures/%s/%s_val_perplexity.png){.lightbox}
+![val perplexity](../results/figures_plots/dnagpt2/%s/%s_val_perplexity.png){.lightbox}
 
 :::", 
     vocab_size, vocab_size, vocab_size, vocab_size, vocab_size, vocab_size, vocab_size, vocab_size
@@ -124,12 +261,16 @@ def tokenizer_compression_ratio(n_bases: int, vocab_size: int, n_tokens: int):
 
 which compares a **fixed-length encoding of raw bases** to a **fixed-length encoding of token IDs**.
 
-e.g. for a sequence with $10 000$ bases and a tokenizer with vocabulary size of $1024$: - let's say that tokenizer produces $2327$ tokens - with a fixed-length encoding of $\log_2(1024) = 10$ bits we get the total size of $23270$. When we encode each base with $2$ bits, we arrive at $2 * 10 000 = 20 000$ =\> The token-encoded representation is bigger by $16.35\%$
+e.g. for a sequence with $10 000$ bases and a tokenizer with vocabulary size of $1024$:
 
-`avg_bytes_per_token` of the tokenizer is $4.35$
+- let's say that tokenizer produces $2327$ tokens - with a fixed-length encoding of $\log_2(1024) = 10$ bits we get the total size of $23270$ bits.
 
--   **Raw DNA cost**: The cost to store these $4.35$ bases is $4.35 \text{ bases } * 2 \text{ bits/base } = 8.7$ bits.
--   **Token ID cost**: The cost to store the single token representing them is $1 \text{ token } * 10 \text{ bits/token } = 10$ bits.
+ When we encode each base with $2$ bits, we arrive at $2 * 10 000 = 20 000$ =\> The token-encoded representation is bigger by $16.35\%$
+
+`avg_bytes_per_token` of the tokenizer is $4.35$ bases / bytes.
+
+-   **Raw DNA cost**: The cost to store these $4.35$ bases is $4.35 \text{ bases } \cdot 2 \text{ bits/base } = 8.7$ bits.
+-   **Token ID cost**: The cost to store the single token representing them is $1 \text{ token } \cdot 10 \text{ bits/token } = 10$ bits.
 
 So the tokenized representation is clearly larger.
 
@@ -140,15 +281,53 @@ When looking at the compression achieved on the Arabidopsis chromosome 1 (TAIR 1
 Next, I want to finetune the model on the chromosomes 2-5 and see, if the compression of the first chromosome improves.
 
 ```{r}
-df <- read.csv("../results/tokenizers_report.csv")
+#| echo: false
+df <- read.csv("../results/experiments/tokenizers_report.csv")
 df
 ```
 
-```{python}
-import polars as pl
+Explanation of the columns:
 
-dt = pl.read_csv("../results/tokenizers_report.csv")
-```
+- **vocab_size** - the size of the vocabulary of the tokenizer
+
+- **mean_tokenizer_compression_%** - the mean `(1 - (np.log2(vocab_size) * n_tokens) / (2 * n_bases)) * 100` over `n_sequences`
+
+- **tair1_ae_compression_%** - the AE compression on Arabidopsis Thaliana chromosome 1 - compared against the theoretical 2 bits / base. Computed as:
+  ```python
+  def compression_percentage(
+    compressed_bits: int, uncompresed: str | list[int], uncompressed_vocab_size=4
+) -> float:
+    """Computes compression percentage (how much space we saved by compression)
+
+    Parameters
+    ----------
+    compressed_bits : int
+        number of bits of the compressed representation
+    uncompresed : str | List[int]
+        an uncompressed sequence. Can either be raw DNA string of A, C, G, T (2bits) or
+        list of token ids
+    uncompressed_vocab_size : int, optional
+        the number of distinct values in uncompressed sequence
+
+    Returns
+    -------
+    float
+        percentage indicating how much compression we achieved
+    """
+    percentage = (
+        1 - (compressed_bits) / (len(uncompresed) * np.log2(uncompressed_vocab_size))
+    ) * 100
+    return percentage
+  ```
+
+- **tair1_bpb** -  `len(compressed_bits) / number_of_bases` on Arabidopsis thaliana chromosome 1 
+
+- **tair1_perplexity** - the model perplexity on the Arabidopsis thaliana chromosome 1 sequence
+- **avg_bytes_per_token** - bytes per token is calculated by dividing the number of UTF-8 bytes by the number of tokens produced by the tokenizer on a given text. The value is a mean over `n_sequences`
+- **mean_token_entropy** - "unpredictability" or "diversity" of tokens within a collection of `n_sequences` sequences.
+- **vocab_coverage** -  Coverage is defined as the ratio of unique tokens in the sequences to the total number of tokens in the tokenizer's vocabulary.
+
+
 
 ```{r}
 #| echo: FALSE
@@ -159,11 +338,11 @@ tokenizer_callout <- function(vocab_size) {
 ## %s
 
 
-![tokenizer_histogram](../results/tokenizer_histogram_%s.png){.lightbox}
+![tokenizer_histogram](../results/figures_plots/dnagpt2/%s/tokenizer_histogram_%s.png){.lightbox}
 
 
 :::", 
-    vocab_size, vocab_size
+    vocab_size, vocab_size, vocab_size
   )
   
   cat(text, "\n\n")
@@ -180,68 +359,58 @@ sizes <- list(128, 256, 512, 1024, 2048, 4096)
 res <- sizes |> map(\(size) tokenizer_callout(size))
 ```
 
-### Compression on human genome (hg38)
+## 3. create an “information content map” across the human genome.
+
+$$\text{information content of a token} = -\log_2(\text{probability of the token})$$
+
+I computed the information content for every token in whole human genome with the DNAGPT2 model. I saved the information as bedgraph -> created bigWig.
+
+I created three different granularity levels:
+
+- **per token**
+
+- **binned per 25 nucleotides**
+
+- **binned per 250 nucleotides**
+
+- **binned per 2500 nucleotides**
+
+I created a simple webapp that embeds [JBrowse](https://jbrowse.org/jb2/) genomic browser and I'm adding those bigWigs as new tracks.
 
 
+::: {#hg38-information-content-map layout-ncol=1}
 
-```{python}
-human_df = pl.read_csv("../results/human.csv")
-human_df
-```
+Here is the compression performance of those models on the human genome assembly hg38
 
+![information content map](inf_content_map_screenshot.png){#inf-content-map-img .lightbox}
 
-```{python}
+:::
 
-from plotnine import ggplot, aes, geom_bar, labs, coord_flip, theme_classic, theme_minimal, theme, element_text
+We can see that the modelling is effective because there are clear troughs corresponding to repeats, such as retrotransposons, Alu, and LINEs.
 
-human_df = human_df.with_columns(
-    name = pl.col("name").str.replace("_compress_level_9", "")
-)
+We can plot the histogram of per-token information content on human genome:
 
-# Create properly ordered chromosome list
-unique_chr = human_df["name"].unique().to_list()
-sorted_chromosomes = sorted(unique_chr, key=lambda x: x.replace('chr', ''))
+::: {#hg38-information-content-histogram layout-ncol=1}
 
-# Method 1: Use pl.Enum with predefined categories (Recommended)
-human_df = human_df.with_columns(
-    pl.col("name").cast(pl.Enum(sorted_chromosomes))
-)
+![information content histogram](../results/figures_plots/hg38_inf_content_hist_plt.png){#inf-content-hist-plt .lightbox}
 
+:::
 
-plot = (
-    ggplot(human_df, aes(x='name', y='bpb', fill='method'))
-    + geom_bar(stat='identity', position='dodge')
-    + geom_hline(yintercept=2, color='red', linetype='dashed', size=1) 
-    + labs(
-        title='Bits per Base (Byte) Ratio by Chromosome and Method',
-        x='Chromosome Name',
-        y='Bits per Base',
-        fill='Method'
-    )
-    
-    + theme_minimal()
-    
-    + theme(
-        axis_text_x=element_text(rotation=45, hjust=1),
-        figure_size=(14, 7)
-    )
-)
+We can also visualize the distribution of information content across different genomic features with a violin plot.
 
-# Print the plot
-plot.show()
-```
+::: {#hg38-information-content-distribution layout-ncol=1}
+
+![information content distribution across genomic features](../results/figures_plots/hg_38_information_content_region_violin_plt.png){#inf-content-dist-plt .lightbox}
+
+:::
+
+We can see that the distribution for exonic regions is unimodal bell-shaped with a pretty compact interquantile range.
+The distributions for introns and intergenic regions show a much more prominent tail where a fair number of regions has pretty low information content. This is what one would expect. 
 
 
-### HyenaDNA
+## 4. As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).
 
-The task of testing existing genomic language models has turned out to be both easy and difficult. The reason for that
-is that there are hardly any that are suitable for this usecase. Most models used for genomic tasks are not decoder-based == not made for 
-language modelling objective. This is understandable because for most such applications, we want to give the model our sequence, receive
-back the embedding of the sequence and then we want to classify it / predict something useful. While this could be done with decoder model,
-using BERT-style encoders is more straightforward and therefore much more in favour.
 
-as far as I know, these are the autoregressive genomic models:
-- [LongSafari/hyenadna-medium-160k-seqlen-hf](https://huggingface.co/LongSafari/hyenadna-medium-160k-seqlen-hf)
-- HybriDNA - https://arxiv.org/pdf/2502.10807 - no published model or code whatsoever :/
-- [genSLM](https://github.com/ramanathanlab/genslm) - I cannot get this built
-- [megaDNA](https://github.com/lingxusb/megaDNA)
+One approach is to use a weighted Cross-Entropy Loss, where the loss for each token is multiplied by its information content (or some function of it).
+
+Or we can just sample more from the sequences with high information content.

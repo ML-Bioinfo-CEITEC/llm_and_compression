@@ -1,0 +1,1121 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  1.3em,
+  letterpaper,
+  DIV=11,
+  numbers=noendperiod]{scrartcl}
+
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math}
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else  
+    % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{241,243,245}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.40,0.45,0.13}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\ExtensionTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.28,0.35,0.67}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.46,0.62}{#1}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.07,0.07,0.07}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+\KOMAoption{captions}{tableheading}
+\makeatletter
+\@ifpackageloaded{tcolorbox}{}{\usepackage[skins,breakable]{tcolorbox}}
+\@ifpackageloaded{fontawesome5}{}{\usepackage{fontawesome5}}
+\definecolor{quarto-callout-color}{HTML}{909090}
+\definecolor{quarto-callout-note-color}{HTML}{0758E5}
+\definecolor{quarto-callout-important-color}{HTML}{CC1914}
+\definecolor{quarto-callout-warning-color}{HTML}{EB9113}
+\definecolor{quarto-callout-tip-color}{HTML}{00A047}
+\definecolor{quarto-callout-caution-color}{HTML}{FC5300}
+\definecolor{quarto-callout-color-frame}{HTML}{acacac}
+\definecolor{quarto-callout-note-color-frame}{HTML}{4582ec}
+\definecolor{quarto-callout-important-color-frame}{HTML}{d9534f}
+\definecolor{quarto-callout-warning-color-frame}{HTML}{f0ad4e}
+\definecolor{quarto-callout-tip-color-frame}{HTML}{02b875}
+\definecolor{quarto-callout-caution-color-frame}{HTML}{fd7e14}
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\makeatletter
+\@ifpackageloaded{tcolorbox}{}{\usepackage[skins,breakable]{tcolorbox}}
+\makeatother
+\makeatletter
+\@ifundefined{shadecolor}{\definecolor{shadecolor}{HTML}{31BAE9}}{}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\ifdefined\Shaded\renewenvironment{Shaded}{\begin{tcolorbox}[interior hidden, boxrule=0pt, borderline west={3pt}{0pt}{shadecolor}, frame hidden, breakable, enhanced, sharp corners]}{\end{tcolorbox}}\fi
+\makeatother
+
+\usepackage{bookmark}
+
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same} % disable monospaced font for URLs
+\hypersetup{
+  pdftitle={LLM and Compression report},
+  pdfauthor={Vojtěch Máčala},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{LLM and Compression report}
+\author{Vojtěch Máčala}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\section{1) Tasks}\label{tasks}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Test existing genomic language models and determine their compression
+  ratio on the human genome (or other organisms) and compare it with
+  standard compression models (e.g., gzip, 7zip).
+\item
+  It could also be interesting to analyze how much of the compression is
+  attributed to the tokenizer versus the language model itself.
+\item
+  Since, unlike natural language, the compressibility of different
+  genomic regions will vary significantly, it might be interesting to
+  create an ``information content map'' across the human genome.
+\item
+  As a bonus task, test whether such a map could be used to improve
+  language model training (e.g., training more intensively on
+  information-dense regions).
+\end{enumerate}
+
+\subsection{1. Test existing language models trained on genomic
+sequences.}\label{test-existing-language-models-trained-on-genomic-sequences.}
+
+\subsubsection{Compression on human genome
+(hg38)}\label{compression-on-human-genome-hg38}
+
+These are the autoregressive genomic models I found that could work in
+this setting:
+
+\begin{itemize}
+\item
+  \href{https://arxiv.org/pdf/2502.10807}{HybriDNA} - No published model
+  or code whatsoever :/
+\item
+  \href{https://github.com/ramanathanlab/genslm}{genSLM} - I cannot get
+  this to work
+\item
+  \href{https://github.com/lingxusb/megaDNA}{megaDNA}
+\item
+  \href{https://github.com/vojtam/CDGPT}{CD-GPT}
+\item
+  \href{https://huggingface.co/LongSafari/hyenadna-medium-160k-seqlen-hf}{LongSafari/hyenadna-medium-160k-seqlen-hf}
+\end{itemize}
+
+\begin{tcolorbox}[enhanced jigsaw, titlerule=0mm, arc=.35mm, opacitybacktitle=0.6, bottomrule=.15mm, opacityback=0, colbacktitle=quarto-callout-note-color!10!white, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{megaDNA}, bottomtitle=1mm, rightrule=.15mm, toptitle=1mm, toprule=.15mm, leftrule=.75mm, left=2mm, coltitle=black, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+megaDNA is a decoder-only transformer model, trained on approximately
+99,000 bacteriophage genomes \cite{shaoLongcontextLanguageModel2024}. It
+uses nucleotide-level tokenization, treating each nucleotide as a
+separate token. The model builds on top of the MEGABYTE multiscale
+architecture \cite{yuMEGABYTEPredictingMillionbyte2023}, whose core idea
+is to use multiple transformer models with differing context
+resolutions. The input nucleotide embeddings are processed by:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Local layer} with context window of size 16, which captures
+  short-range sequence motifs.
+\item
+  \textbf{Middle layer} with context window of size 1024, which models
+  gene-level information.
+\item
+  \textbf{Global layer} with context window of size 96,000, which models
+  dependencies across the entire (bacteriophage) genome.
+\end{itemize}
+
+The hierarchical structure helps megaDNA capture both the fine-grained
+local dependencies, as well as the long-range genome-wide signals.
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, titlerule=0mm, arc=.35mm, opacitybacktitle=0.6, bottomrule=.15mm, opacityback=0, colbacktitle=quarto-callout-note-color!10!white, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{CD-GPT}, bottomtitle=1mm, rightrule=.15mm, toptitle=1mm, toprule=.15mm, leftrule=.75mm, left=2mm, coltitle=black, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+Central Dogma Generative Pretrained Transformer (CD-GPT) is a model that
+encompasses all three key players of the central dogma of molecular
+biology: DNA, RNA, and amino acids
+\cite{zhuCDGPTBiologicalFoundation2025}. It learns to model them
+jointly, using a shared vocabulary of 64,000 tokens trained with BPE.
+The training is done in three stages:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Mono-sequence pretrain}. The model is trained on the causal
+  language modelling task using DNA, RNA, and protein sequences.
+\item
+  \textbf{Central dogma pretrain}. The model is pretrained on
+  transcription (DNA -\textgreater{} RNA) and translation (RNA
+  -\textgreater{} Protein). This allows the learned representations to
+  get closer in the shared space.
+\item
+  \textbf{Protein structure pretrain}. The model is trained on protein
+  structure data.
+\end{enumerate}
+
+Thanks to this pretraining across all domains, CD-GPT can perform
+mono-molecular tasks, such as promoter detection or secondary structure
+prediction, cross-molecular tasks, including RNA-protein interaction
+prediction, and also generative tasks.
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, titlerule=0mm, arc=.35mm, opacitybacktitle=0.6, bottomrule=.15mm, opacityback=0, colbacktitle=quarto-callout-note-color!10!white, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{hyenaDNA}, bottomtitle=1mm, rightrule=.15mm, toptitle=1mm, toprule=.15mm, leftrule=.75mm, left=2mm, coltitle=black, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+HyenaDNA takes a different approach as it replaces the attention
+mechanism with global convolutions with a gating mechanism
+\cite{nguyenHyenaDNALongRangeGenomic2023}. This design enables much
+longer context windows than previous attention-based genomic models: up
+to one million tokens, compared to a few thousand in most Transformer
+architectures. Such long contexts allow HyenaDNA to model dependencies
+between distant regulatory motifs and their target sites without
+downsampling the sequence. In contrast to common \(k\)-mer tokenization,
+HyenaDNA uses single-nucleotide tokens to preserve information at SNP
+resolution, similarly to megaDNA.
+
+Architecturally, HyenaDNA is a decoder-only stack of \(N\) blocks, each
+containing a Hyena operator, a feed-forward MLP, and residual
+connections around both components. The Hyena Operator, shown in
+\textbf{Figure} \ref{fig:hyenaDNA_block}, is composed of a sequence of
+long convolutions and element-wise gates. The Long convolutions are
+designed to mimic the global context of Attention mechanism. The filter
+of the convolution is generated by a small MLP and the convolution
+itself is performed in the frequency domain which lowers its complexity
+to subquadratic, allowing much faster training.
+
+Upon release, HyenaDNA achieved state-of-the-art performance on 7 of 8
+GenomicBenchmarks datasets
+\cite{gresovaGenomicBenchmarksCollection2023}, while being orders of
+magnitude smaller and faster than prior Transformer-based genomic
+foundation models.
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, titlerule=0mm, arc=.35mm, opacitybacktitle=0.6, bottomrule=.15mm, opacityback=0, colbacktitle=quarto-callout-note-color!10!white, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{Baseline}, bottomtitle=1mm, rightrule=.15mm, toptitle=1mm, toprule=.15mm, leftrule=.75mm, left=2mm, coltitle=black, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+I am using a simple probability model that calculates the frequency of
+each token in the input and uses it as the fixed probability for the
+whole sequence encoding.
+
+In code, it looks like this:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{class}\NormalTok{ BaselineProbabilityModel(LLMProbabilityModel):}
+    \KeywordTok{def} \FunctionTok{\_\_init\_\_}\NormalTok{(}\VariableTok{self}\NormalTok{, tokenizer):}
+        \VariableTok{self}\NormalTok{.tokenizer }\OperatorTok{=}\NormalTok{ tokenizer}
+        \VariableTok{self}\NormalTok{.vocab\_size }\OperatorTok{=}\NormalTok{ tokenizer.vocab\_size}
+        \VariableTok{self}\NormalTok{.symbols }\OperatorTok{=} \BuiltInTok{list}\NormalTok{(}\BuiltInTok{range}\NormalTok{(}\VariableTok{self}\NormalTok{.vocab\_size))}
+        \VariableTok{self}\NormalTok{.cdfs }\OperatorTok{=} \VariableTok{None}
+        \VariableTok{self}\NormalTok{.input\_ids }\OperatorTok{=} \VariableTok{None}
+
+    \KeywordTok{def}\NormalTok{ \_tokenize(}\VariableTok{self}\NormalTok{, dna\_seq: }\BuiltInTok{str}\NormalTok{):}
+\NormalTok{        tokenizer\_output }\OperatorTok{=} \VariableTok{self}\NormalTok{.tokenizer(dna\_seq, add\_special\_tokens}\OperatorTok{=}\VariableTok{False}\NormalTok{)}
+        \VariableTok{self}\NormalTok{.input\_ids }\OperatorTok{=}\NormalTok{ tokenizer\_output[}\StringTok{"input\_ids"}\NormalTok{]}
+
+    \KeywordTok{def}\NormalTok{ compute\_token\_distributions(}\VariableTok{self}\NormalTok{, dna\_seq: }\BuiltInTok{str}\NormalTok{, scale\_factor: }\BuiltInTok{int} \OperatorTok{=} \DecValTok{32767}\NormalTok{):}
+        \VariableTok{self}\NormalTok{.\_tokenize(dna\_seq)}
+        \CommentTok{\# Calculate freq of each token}
+\NormalTok{        counts }\OperatorTok{=}\NormalTok{ Counter(}\VariableTok{self}\NormalTok{.input\_ids)}
+
+\NormalTok{        probs }\OperatorTok{=}\NormalTok{ np.zeros(}\VariableTok{self}\NormalTok{.vocab\_size)}
+        \ControlFlowTok{for}\NormalTok{ token\_id, count }\KeywordTok{in}\NormalTok{ counts.items():}
+\NormalTok{            probs[token\_id] }\OperatorTok{=}\NormalTok{ count}
+
+\NormalTok{        probs }\OperatorTok{+=} \DecValTok{1}
+\NormalTok{        probs }\OperatorTok{/=}\NormalTok{ probs.}\BuiltInTok{sum}\NormalTok{()}
+
+\NormalTok{        cdf }\OperatorTok{=}\NormalTok{ probs.cumsum()}
+\NormalTok{        cdf }\OperatorTok{=} \VariableTok{self}\NormalTok{.\_scale\_fix\_cdf(cdf, scale\_factor)}
+
+        \CommentTok{\# The CDF is the same for every token}
+        \VariableTok{self}\NormalTok{.cdfs }\OperatorTok{=}\NormalTok{ np.array([cdf] }\OperatorTok{*} \BuiltInTok{len}\NormalTok{(}\VariableTok{self}\NormalTok{.input\_ids), dtype}\OperatorTok{=}\NormalTok{np.uint16)}
+        \ControlFlowTok{return} \BuiltInTok{len}\NormalTok{(}\VariableTok{self}\NormalTok{.input\_ids)}
+\end{Highlighting}
+\end{Shaded}
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, titlerule=0mm, arc=.35mm, opacitybacktitle=0.6, bottomrule=.15mm, opacityback=0, colbacktitle=quarto-callout-note-color!10!white, title=\textcolor{quarto-callout-note-color}{\faInfo}\hspace{0.5em}{gzip}, bottomtitle=1mm, rightrule=.15mm, toptitle=1mm, toprule=.15mm, leftrule=.75mm, left=2mm, coltitle=black, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+Compression with gzip is done very simply:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ compress\_gzip(dna\_seq: }\BuiltInTok{str}\NormalTok{):}
+\NormalTok{    dna\_seq\_bytes }\OperatorTok{=}\NormalTok{ dna\_seq.encode(}\StringTok{"ascii"}\NormalTok{)}
+
+\NormalTok{    compressed\_bytes }\OperatorTok{=}\NormalTok{ gzip.compress(dna\_seq\_bytes, compresslevel}\OperatorTok{=}\DecValTok{9}\NormalTok{)}
+\NormalTok{    compressed\_size\_bits }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(compressed\_bytes) }\OperatorTok{*} \DecValTok{8}
+\end{Highlighting}
+\end{Shaded}
+
+\end{tcolorbox}
+
+\begin{figure}
+
+\begin{minipage}{\linewidth}
+Here is the compression performance of those models on the human genome
+assembly hg38\end{minipage}%
+\newline
+\begin{minipage}{\linewidth}
+
+\begin{figure}
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/hg38_mean_compression_bar_plt.png}}
+
+}
+
+\subcaption{hg38 compression}
+
+\end{figure}%
+
+\end{minipage}%
+\newline
+\begin{minipage}{\linewidth}
+per-chromosome results:
+\pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/per_chrom_compression.png}}\end{minipage}%
+
+\end{figure}%
+
+\subsubsection{DNAGPT2 pretraining}\label{dnagpt2-pretraining}
+
+I'm pretraining a series of small GPT2-like models.
+
+The models have around \(86 \text{M}\) parameters and differ in the size
+of their vocabulary.
+
+\begin{itemize}
+\tightlist
+\item
+  \href{https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/model.py}{Model
+  code}
+\item
+  \href{https://github.com/ML-Bioinfo-CEITEC/llm_and_compression/blob/main/src/gpt2/train.py}{Training
+  loop}
+\end{itemize}
+
+\paragraph{Model parameters +
+hyperparameters}\label{model-parameters-hyperparameters}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\AttributeTok{@dataclass}
+\KeywordTok{class}\NormalTok{ GPTConfig:}
+\NormalTok{    block\_size: }\BuiltInTok{int} \OperatorTok{=} \DecValTok{1024}
+\NormalTok{    vocab\_size: }\BuiltInTok{int} \OperatorTok{=}\NormalTok{ VOCAB\_SIZE}
+\NormalTok{    n\_layer: }\BuiltInTok{int} \OperatorTok{=} \DecValTok{12}
+\NormalTok{    n\_head: }\BuiltInTok{int} \OperatorTok{=} \DecValTok{12}
+\NormalTok{    n\_embd: }\BuiltInTok{int} \OperatorTok{=} \DecValTok{768}
+\NormalTok{    model\_type: }\BuiltInTok{str} \OperatorTok{=} \StringTok{"gpt2"}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{itemize}
+\tightlist
+\item
+  batch size: \(2^{19}\) tokens (per GPT2 paper) - using gradient
+  accumulation to achieve this with a single GPU
+
+  \begin{itemize}
+  \tightlist
+  \item
+    micro batch size: \(B = 128\) (running on H100)
+  \end{itemize}
+\item
+  cosine decay for learning rate scheduling
+
+  \begin{itemize}
+  \tightlist
+  \item
+    max. learning rate: \(8e^{-4}\)
+
+    \begin{itemize}
+    \tightlist
+    \item
+      warmed up linearly over \(1000\) steps
+    \item
+      then decay over the course of the epoch
+    \end{itemize}
+  \end{itemize}
+\item
+  trained for a single epoch
+\end{itemize}
+
+\paragraph{Dataset}\label{dataset}
+
+The models are pretrained on
+\href{https://drive.google.com/file/d/1dSXJfwGpDSJ59ry9KAp8SugQLK35V83f/view}{DNABERT2
+dataset}
+
+\begin{quote}
+The multi-species genome dataset encompasses genomes from \(135\)
+species, spread across \(6\) categories. In total, this dataset includes
+\(32.49\text{B}\) nucleotide bases, nearly \(12\) times the volume of
+the human genome dataset. We exclude all sequences with N and retain
+only sequences that consist of A, T, C, and G.
+\end{quote}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 128}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_128}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/128/128_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/128/128_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/128/128_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 256}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_256}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/256/256_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/256/256_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/256/256_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 512}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_512}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/512/512_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/512/512_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/512/512_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 1024}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_1024}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/1024/1024_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/1024/1024_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/1024/1024_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 2048}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_2048}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/2048/2048_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/2048/2048_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/2048/2048_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 4096}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_4096}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/4096/4096_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/4096/4096_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/4096/4096_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{DNAGPT2 8192}\vspace{3mm}
+
+\href{https://huggingface.co/vojtam/DNAGPT2_8192}{HuggingFace link}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/8192/8192_train_loss.png}}
+
+}
+
+\caption{train loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/8192/8192_val_loss.png}}
+
+}
+
+\caption{val loss}
+
+\end{figure}%%
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/8192/8192_val_perplexity.png}}
+
+}
+
+\caption{val perplexity}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\subsubsection{Comparison of tokenizers}\label{comparison-of-tokenizers}
+
+The \texttt{mean\_tokenizer\_compression\_\%} is computed via
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ tokenizer\_compression\_ratio(n\_bases: }\BuiltInTok{int}\NormalTok{, vocab\_size: }\BuiltInTok{int}\NormalTok{, n\_tokens: }\BuiltInTok{int}\NormalTok{):}
+    \ControlFlowTok{return}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ (np.log2(vocab\_size) }\OperatorTok{*}\NormalTok{ n\_tokens) }\OperatorTok{/}\NormalTok{ (}\DecValTok{2} \OperatorTok{*}\NormalTok{ n\_bases)) }\OperatorTok{*} \DecValTok{100}
+\end{Highlighting}
+\end{Shaded}
+
+which compares a \textbf{fixed-length encoding of raw bases} to a
+\textbf{fixed-length encoding of token IDs}.
+
+e.g.~for a sequence with \(10 000\) bases and a tokenizer with
+vocabulary size of \(1024\):
+
+\begin{itemize}
+\tightlist
+\item
+  let's say that tokenizer produces \(2327\) tokens - with a
+  fixed-length encoding of \(\log_2(1024) = 10\) bits we get the total
+  size of \(23270\) bits.
+\end{itemize}
+
+When we encode each base with \(2\) bits, we arrive at
+\(2 * 10 000 = 20 000\) =\textgreater{} The token-encoded representation
+is bigger by \(16.35\%\)
+
+\texttt{avg\_bytes\_per\_token} of the tokenizer is \(4.35\) bases /
+bytes.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Raw DNA cost}: The cost to store these \(4.35\) bases is
+  \(4.35 \text{ bases } \cdot 2 \text{ bits/base } = 8.7\) bits.
+\item
+  \textbf{Token ID cost}: The cost to store the single token
+  representing them is
+  \(1 \text{ token } \cdot 10 \text{ bits/token } = 10\) bits.
+\end{itemize}
+
+So the tokenized representation is clearly larger.
+
+When we train tokenizers with larger vocabulary, the cost per token
+\texttt{log\_2(vocab\_size)} logarithmically increases. The average
+number of encoded bases by the tokens also increase (larger tokens) but
+more slowly =\textgreater{} having tokenizer with larger vocabulary is
+wasteful in this point of view.
+
+When looking at the compression achieved on the Arabidopsis chromosome 1
+(TAIR 1) - data on which the model was not trained, we see that the
+model with the smallest vocabulary achieves the best results.
+
+Next, I want to finetune the model on the chromosomes 2-5 and see, if
+the compression of the first chromosome improves.
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0705}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1859}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1474}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0641}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1090}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1282}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1218}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0769}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0962}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+vocab\_size
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_tokenizer\_compression\_.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+tair1\_ae\_compression\_.
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+tair1\_bpb
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+tair1\_perplexity
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+avg\_bytes\_per\_token
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+mean\_token\_entropy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n\_sequences
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+vocab\_coverage
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+128 & -12.13485 & 5.781102 & 1.884378 & 55.140884 & 3.121898 & 4.327929
+& 1000 & 0.9687500 \\
+256 & -13.27416 & 5.567899 & 1.888642 & 92.371223 & 3.531797 & 4.846903
+& 1000 & 0.9804688 \\
+512 & -13.85347 & 4.994397 & 1.900112 & 157.270569 & 3.953209 & 5.312702
+& 1000 & 0.9882812 \\
+1024 & -14.97875 & 4.476352 & 1.910473 & 266.300720 & 4.349380 &
+5.745788 & 1000 & 0.9931641 \\
+2048 & -15.66033 & 4.087362 & 1.918253 & 438.339203 & 4.756241 &
+6.100592 & 1000 & 0.9951172 \\
+4096 & -15.75794 & 3.680394 & 1.926392 & 722.919006 & 5.184781 &
+6.379866 & 1000 & 0.9965820 \\
+16 & -25.39310 & 4.756360 & 1.904873 & 7.944707 & 1.595142 & 2.397673 &
+1000 & 0.7500000 \\
+\end{longtable}
+
+Explanation of the columns:
+
+\begin{itemize}
+\item
+  \textbf{vocab\_size} - the size of the vocabulary of the tokenizer
+\item
+  \textbf{mean\_tokenizer\_compression\_\%} - the mean
+  \texttt{(1\ -\ (np.log2(vocab\_size)\ *\ n\_tokens)\ /\ (2\ *\ n\_bases))\ *\ 100}
+  over \texttt{n\_sequences}
+\item
+  \textbf{tair1\_ae\_compression\_\%} - the AE compression on
+  Arabidopsis Thaliana chromosome 1 - compared against the theoretical 2
+  bits / base. Computed as:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ compression\_percentage(}
+\NormalTok{  compressed\_bits: }\BuiltInTok{int}\NormalTok{, uncompresed: }\BuiltInTok{str} \OperatorTok{|} \BuiltInTok{list}\NormalTok{[}\BuiltInTok{int}\NormalTok{], uncompressed\_vocab\_size}\OperatorTok{=}\DecValTok{4}
+\NormalTok{) }\OperatorTok{{-}\textgreater{}} \BuiltInTok{float}\NormalTok{:}
+  \CommentTok{"""Computes compression percentage (how much space we saved by compression)}
+
+\CommentTok{  Parameters}
+\CommentTok{  {-}{-}{-}{-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{  compressed\_bits : int}
+\CommentTok{      number of bits of the compressed representation}
+\CommentTok{  uncompresed : str | List[int]}
+\CommentTok{      an uncompressed sequence. Can either be raw DNA string of A, C, G, T (2bits) or}
+\CommentTok{      list of token ids}
+\CommentTok{  uncompressed\_vocab\_size : int, optional}
+\CommentTok{      the number of distinct values in uncompressed sequence}
+
+\CommentTok{  Returns}
+\CommentTok{  {-}{-}{-}{-}{-}{-}{-}}
+\CommentTok{  float}
+\CommentTok{      percentage indicating how much compression we achieved}
+\CommentTok{  """}
+\NormalTok{  percentage }\OperatorTok{=}\NormalTok{ (}
+      \DecValTok{1} \OperatorTok{{-}}\NormalTok{ (compressed\_bits) }\OperatorTok{/}\NormalTok{ (}\BuiltInTok{len}\NormalTok{(uncompresed) }\OperatorTok{*}\NormalTok{ np.log2(uncompressed\_vocab\_size))}
+\NormalTok{  ) }\OperatorTok{*} \DecValTok{100}
+  \ControlFlowTok{return}\NormalTok{ percentage}
+\end{Highlighting}
+\end{Shaded}
+\item
+  \textbf{tair1\_bpb} -
+  \texttt{len(compressed\_bits)\ /\ number\_of\_bases} on Arabidopsis
+  thaliana chromosome 1
+\item
+  \textbf{tair1\_perplexity} - the model perplexity on the Arabidopsis
+  thaliana chromosome 1 sequence
+\item
+  \textbf{avg\_bytes\_per\_token} - bytes per token is calculated by
+  dividing the number of UTF-8 bytes by the number of tokens produced by
+  the tokenizer on a given text. The value is a mean over
+  \texttt{n\_sequences}
+\item
+  \textbf{mean\_token\_entropy} - ``unpredictability'' or ``diversity''
+  of tokens within a collection of \texttt{n\_sequences} sequences.
+\item
+  \textbf{vocab\_coverage} - Coverage is defined as the ratio of unique
+  tokens in the sequences to the total number of tokens in the
+  tokenizer's vocabulary.
+\end{itemize}
+
+\paragraph{Histograms of token
+lengths}\label{histograms-of-token-lengths}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{128}\vspace{3mm}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/128/tokenizer_histogram_128.png}}
+
+}
+
+\caption{tokenizer\_histogram}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{256}\vspace{3mm}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/256/tokenizer_histogram_256.png}}
+
+}
+
+\caption{tokenizer\_histogram}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{512}\vspace{3mm}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/512/tokenizer_histogram_512.png}}
+
+}
+
+\caption{tokenizer\_histogram}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{1024}\vspace{3mm}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/1024/tokenizer_histogram_1024.png}}
+
+}
+
+\caption{tokenizer\_histogram}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{2048}\vspace{3mm}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/2048/tokenizer_histogram_2048.png}}
+
+}
+
+\caption{tokenizer\_histogram}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\begin{tcolorbox}[enhanced jigsaw, arc=.35mm, rightrule=.15mm, bottomrule=.15mm, toprule=.15mm, leftrule=.75mm, left=2mm, opacityback=0, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{4096}\vspace{3mm}
+
+\begin{figure}[H]
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{../results/figures_plots/dnagpt2/4096/tokenizer_histogram_4096.png}}
+
+}
+
+\caption{tokenizer\_histogram}
+
+\end{figure}%
+
+\end{tcolorbox}
+
+\subsection{3. create an ``information content map'' across the human
+genome.}\label{create-an-information-content-map-across-the-human-genome.}
+
+\[\text{information content of a token} = -\log_2(\text{probability of the token})\]
+
+I computed the information content for every token in whole human genome
+with the DNAGPT2 model. I saved the information as bedgraph
+-\textgreater{} created bigWig.
+
+I created three different granularity levels:
+
+\begin{itemize}
+\item
+  \textbf{per token}
+\item
+  \textbf{binned per 25 nucleotides}
+\item
+  \textbf{binned per 250 nucleotides}
+\item
+  \textbf{binned per 2500 nucleotides}
+\end{itemize}
+
+I created a simple webapp that embeds
+\href{https://jbrowse.org/jb2/}{JBrowse} genomic browser and I'm adding
+those bigWigs as new tracks.
+
+\begin{figure}
+
+\begin{minipage}{\linewidth}
+Here is the compression performance of those models on the human genome
+assembly hg38\end{minipage}%
+\newline
+\begin{minipage}{\linewidth}
+
+\begin{figure}
+
+{\centering \pandocbounded{\includegraphics[keepaspectratio]{inf_content_map_screenshot.png}}
+
+}
+
+\subcaption{information content map}
+
+\end{figure}%
+
+\end{minipage}%
+
+\end{figure}%
+
+We can see that the modelling is effective because there are clear
+troughs corresponding to repeats, such as retrotransposons, Alu, and
+LINEs.
+
+\subsection{4. As a bonus task, test whether such a map could be used to
+improve language model training (e.g., training more intensively on
+information-dense
+regions).}\label{as-a-bonus-task-test-whether-such-a-map-could-be-used-to-improve-language-model-training-e.g.-training-more-intensively-on-information-dense-regions.}
+
+One approach is to use a weighted Cross-Entropy Loss, where the loss for
+each token is multiplied by its information content (or some function of
+it).
+
+Or we can just sample more from the sequences with high information
+content.
+
+
+
+
+\end{document}
