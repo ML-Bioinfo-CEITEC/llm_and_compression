@@ -3192,6 +3192,48 @@ DNAGPT2 8192
 </div>
 </div>
 <p>We can see that the distribution for exonic regions is unimodal bell-shaped with a pretty compact interquantile range. The distributions for introns and intergenic regions show a much more prominent tail where a fair number of regions has pretty low information content. This is what one would expect.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="kable-table">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 35%">
+<col style="width: 25%">
+<col style="width: 24%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Annotation</th>
+<th style="text-align: right;">Weighted.Mean.Info.Content</th>
+<th style="text-align: right;">Median.Info.Content</th>
+<th style="text-align: right;">Number.of.Overlaps</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Exon</td>
+<td style="text-align: right;">5.692075</td>
+<td style="text-align: right;">5.99337</td>
+<td style="text-align: right;">6483314</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Intron</td>
+<td style="text-align: right;">5.053558</td>
+<td style="text-align: right;">5.79989</td>
+<td style="text-align: right;">68860706</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Intergenic</td>
+<td style="text-align: right;">4.652338</td>
+<td style="text-align: right;">5.61221</td>
+<td style="text-align: right;">47317362</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
 </section>
 <section id="as-a-bonus-task-test-whether-such-a-map-could-be-used-to-improve-language-model-training-e.g.-training-more-intensively-on-information-dense-regions." class="level2">
 <h2 class="anchored" data-anchor-id="as-a-bonus-task-test-whether-such-a-map-could-be-used-to-improve-language-model-training-e.g.-training-more-intensively-on-information-dense-regions.">4. As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).</h2>
@@ -4081,13 +4123,18 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
 <span id="cb6-427"><a href="#cb6-427" aria-hidden="true" tabindex="-1"></a>We can see that the distribution for exonic regions is unimodal bell-shaped with a pretty compact interquantile range.</span>
 <span id="cb6-428"><a href="#cb6-428" aria-hidden="true" tabindex="-1"></a>The distributions for introns and intergenic regions show a much more prominent tail where a fair number of regions has pretty low information content. This is what one would expect. </span>
 <span id="cb6-429"><a href="#cb6-429" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-430"><a href="#cb6-430" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-431"><a href="#cb6-431" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).</span></span>
-<span id="cb6-432"><a href="#cb6-432" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-433"><a href="#cb6-433" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-434"><a href="#cb6-434" aria-hidden="true" tabindex="-1"></a>One approach is to use a weighted Cross-Entropy Loss, where the loss for each token is multiplied by its information content (or some function of it).</span>
-<span id="cb6-435"><a href="#cb6-435" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-436"><a href="#cb6-436" aria-hidden="true" tabindex="-1"></a>Or we can just sample more from the sequences with high information content.</span>
+<span id="cb6-432"><a href="#cb6-432" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-433"><a href="#cb6-433" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: false</span></span>
+<span id="cb6-434"><a href="#cb6-434" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;../results/information_content/per_genomic_feature_stats.csv&quot;</span>)</span>
+<span id="cb6-435"><a href="#cb6-435" aria-hidden="true" tabindex="-1"></a>df</span>
+<span id="cb6-436"><a href="#cb6-436" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-437"><a href="#cb6-437" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-438"><a href="#cb6-438" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).</span></span>
+<span id="cb6-439"><a href="#cb6-439" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-440"><a href="#cb6-440" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-441"><a href="#cb6-441" aria-hidden="true" tabindex="-1"></a>One approach is to use a weighted Cross-Entropy Loss, where the loss for each token is multiplied by its information content (or some function of it).</span>
+<span id="cb6-442"><a href="#cb6-442" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-443"><a href="#cb6-443" aria-hidden="true" tabindex="-1"></a>Or we can just sample more from the sequences with high information content.</span>
 </code><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></pre></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

@@ -407,6 +407,11 @@ We can also visualize the distribution of information content across different g
 We can see that the distribution for exonic regions is unimodal bell-shaped with a pretty compact interquantile range.
 The distributions for introns and intergenic regions show a much more prominent tail where a fair number of regions has pretty low information content. This is what one would expect. 
 
+```{r}
+#| echo: false
+df <- read.csv("../results/information_content/per_genomic_feature_stats.csv")
+df
+```
 
 ## 4. As a bonus task, test whether such a map could be used to improve language model training (e.g., training more intensively on information-dense regions).
 
