@@ -1,0 +1,2 @@
+name,started,finished,method,model,len_raw,n_tokens,n_bits,seq_complexity,seq_entropy,bpb,compression_percentage
+myxococus,2025-11-04T10:59:48.190202,2025-11-04T11:09:22.522217,hyenaDNA,LongSafari/hyenadna-medium-160k-seqlen-hf,12411430,12411430,27550387,,,2.219759286399714,-10.9879643199857

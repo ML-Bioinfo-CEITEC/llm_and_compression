@@ -1,0 +1,2 @@
+name,started,finished,model,len_raw,n_tokens,seq_complexity,seq_entropy,bpb,compression_percentage
+myxococus,2025-11-04T20:07:57.426629,2025-11-04T20:08:13.861539,gzip,12411430,0,1.0,1.8970850790438458,2.14237682523287,-7.118841261643505

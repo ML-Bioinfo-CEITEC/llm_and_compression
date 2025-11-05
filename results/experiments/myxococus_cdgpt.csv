@@ -1,0 +1,2 @@
+name,started,finished,method,len_raw,n_tokens,n_bits,seq_complexity,seq_entropy,bpb,compression_percentage
+myxococus,2025-11-04T10:08:59.071987,2025-11-04T10:47:07.002504,cdgpt,12411430,2202298,21960465,,,1.7693742783869384,11.53128608065308

@@ -1,0 +1,2 @@
+name,started,finished,method,model,len_raw,n_tokens,n_bits,bpb,compression_percentage
+myxococus,2025-11-04T05:55:40.214049,2025-11-04T06:47:27.500350,megaDNA,megaDNA_phage_145M.pt,12411430,12411430,21790457,1.7556765819893436,12.21617090053282

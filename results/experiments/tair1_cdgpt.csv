@@ -1,0 +1,2 @@
+name,started,finished,method,len_raw,n_tokens,n_bits,seq_complexity,seq_entropy,bpb,compression_percentage
+TAIR1,2025-11-04T15:32:00.913201,2025-11-04T16:53:04.257024,cdgpt,30263312,5147500,57095181,,,1.8866137652085138,5.669311739574312

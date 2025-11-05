@@ -1,0 +1,2 @@
+name,started,finished,method,model,len_raw,n_tokens,n_bits,bpb,compression_percentage
+TAIR1,2025-11-04T11:59:01.486890,2025-11-04T14:07:49.850026,megaDNA,megaDNA_phage_145M.pt,30263312,30263312,58198965,1.9230864420919958,3.8456778954002124

@@ -1,0 +1,2 @@
+name,started,finished,model,len_raw,n_tokens,seq_complexity,seq_entropy,bpb,compression_percentage
+TAIR1,2025-11-04T20:03:25.673679,2025-11-04T20:04:01.329594,gzip,30263312,0,1.0,1.9416279304861543,2.1610425190739204,-8.05212595369602
