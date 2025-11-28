@@ -9,7 +9,10 @@ import torch.nn as nn
 from huggingface_hub import PyTorchModelHubMixin
 from torch.nn import functional as F
 
-VOCAB_SIZE = 16
+VOCAB_SIZE = 32
+
+
+# Attribution: adapted from https://github.com/karpathy/build-nanogpt
 
 
 class CausalSelfAttention(nn.Module):

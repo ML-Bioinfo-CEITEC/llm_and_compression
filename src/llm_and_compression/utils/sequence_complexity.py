@@ -4,7 +4,7 @@ import numpy as np
 import polars as pl
 import torch
 
-from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
+from llm_and_compression.probability_models.GPTProbabilityModel import (
     GPTProbabilityModel,
 )
 
@@ -31,6 +31,7 @@ def compute_information_content(
 ) -> pl.DataFrame:
     inf_content = information_content_per_token(llm_prob_model)
     offsets = llm_prob_model.offset_mapping
+    token_widths = np.array([offset[1] - offset[0] for offset in offsets])
 
     # basically bedgraph where the value is information content
     data = pl.DataFrame(
@@ -38,7 +39,7 @@ def compute_information_content(
             "chrom": chrom_name,
             "start": [offset[0] for offset in offsets],
             "end": [offset[1] for offset in offsets],
-            "value": inf_content,
+            "value": inf_content / token_widths,
         }
     )
     data = data.filter(pl.col("start") < pl.col("end"))

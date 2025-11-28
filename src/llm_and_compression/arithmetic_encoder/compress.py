@@ -1,7 +1,7 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
-from llm_and_compression.arithmetic_encoder.GPTProbabilityModel import (
+from llm_and_compression.probability_models.GPTProbabilityModel import (
     GPTProbabilityModel,
 )
 
@@ -22,7 +22,7 @@ def compress(
     llm_prob_model = GPTProbabilityModel(model, tokenizer, device)
     print("-> tokenizing the sequence and computing the distributions")
     uncompressed_len = llm_prob_model.compute_token_distributions(
-        dna_seq, max_positions=context_size
+        dna_seq, scale_factor=32768, stride=256, max_context_len=context_size
     )
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
     print("-> Encoding the sequence")

@@ -23,6 +23,8 @@ dependencies = [
     "plotnine>=0.14.5",
     "polars==1.32.3",
     "pyranges>=0.1.4",
+    "pysam>=0.23.3",
+    "scikit-posthocs>=0.11.4",
     "seaborn>=0.13.2",
     "sentencepiece>=0.2.0",
     "torch>=2.5.1",

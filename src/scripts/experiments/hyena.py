@@ -22,33 +22,60 @@ from llm_and_compression.utils.sequence_complexity import seq_complexity, seq_en
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 checkpoint = "LongSafari/hyenadna-medium-160k-seqlen-hf"
+dna_seq, _ = read_fasta("data/chm13/chr21.fasta")
+dna_seq = dna_seq[100000:200000]
+# checkpoint = "LongSafari/hyenadna-large-1m-seqlen-hf"
+# dna_seq = "".join(random.choices(["ACG", "CGAAGA", "AAAGTGA", "AAACGA"], k=100))
 
-# # checkpoint = "LongSafari/hyenadna-large-1m-seqlen-hf"
-# # dna_seq = "".join(random.choices(["ACG", "CGAAGA", "AAAGTGA", "AAACGA"], k=100))
-# dna_seq = "ACGT" * 1000
+repo_name = checkpoint
+tokenizer = get_tokenizer(repo_name, True)
+model = get_model(repo_name, DEVICE, bfloat16=True)
 
-# repo_name = checkpoint
-# tokenizer = get_tokenizer(repo_name, True)
-# model = get_model(repo_name, DEVICE, bfloat16=True)
+llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)
+llm_prob_model._tokenize(dna_seq)
+cdfs = llm_prob_model.precompute_cdfs_chunked(
+    scale_factor=32768, stride=16000, max_context_len=20000
+)
+uncompressed_len = len(cdfs)
+coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
 
-# llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)
-# cdfs = llm_prob_model.precompute_cdfs_chunked(
-#     dna_seq=dna_seq, scale_factor=32768, stride=16000, max_context_len=20000
-# )
-# uncompressed_len = len(cdfs)
-# coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
+compressed = coder.encode()
+decompressed = coder.decode(compressed, uncompressed_len)
+decompressed = [int(tok_id) for tok_id in decompressed]
+decompressed_seq = tokenizer.decode(decompressed)
 
-# compressed = coder.encode()
-# decompressed = coder.decode(compressed, uncompressed_len)
-# decompressed = [int(tok_id) for tok_id in decompressed]
-# decompressed_seq = tokenizer.decode(decompressed)
-
-# assert dna_seq == decompressed_seq
-# comp_percentage = compression_percentage(len(compressed), dna_seq)
-# bpb = bits_per_base(len(compressed), len(dna_seq))
-# bpb
+assert dna_seq == decompressed_seq
+comp_percentage = compression_percentage(len(compressed), dna_seq)
+bpb = bits_per_base(len(compressed), len(dna_seq))
+bpb
 
 # #################
+from llm_and_compression.arithmetic_encoder.HyenaProbabilityModel import (
+    HyenaProbabilityModel,
+)
+
+dna_seq, _ = read_fasta("data/chm13/chr21.fasta")
+dna_seq = dna_seq[100000:200000]
+repo_name = checkpoint
+tokenizer = get_tokenizer(repo_name, True)
+model = get_model(repo_name, DEVICE, bfloat16=True)
+
+llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)
+
+uncompressed_len = llm_prob_model.precompute_cdfs_chunked_v2(
+    dna_seq, scale_factor=32768, stride=16000, max_context_len=20000
+)
+coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
+
+compressed = coder.encode()
+decompressed = coder.decode(compressed, uncompressed_len)
+decompressed = [int(tok_id) for tok_id in decompressed]
+decompressed_seq = tokenizer.decode(decompressed)
+
+assert dna_seq == decompressed_seq
+comp_percentage = compression_percentage(len(compressed), dna_seq)
+bpb = bits_per_base(len(compressed), len(dna_seq))
+bpb
 
 
 # llm_prob_model = HyenaProbabilityModel(model, tokenizer, DEVICE)

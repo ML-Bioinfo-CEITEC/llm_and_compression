@@ -2,7 +2,7 @@ import datetime as dt
 
 import polars as pl
 
-from llm_and_compression.arithmetic_encoder.BaselineProbabilityModel import (
+from llm_and_compression.probability_models.BaselineProbabilityModel import (
     BaselineProbabilityModel,
 )
 from llm_and_compression.arithmetic_encoder.coder import Coder

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import torch
 import wandb
+from .model import GPT, DataLoader, GPTConfig
 
-from gpt2.model import GPT, DataLoader, GPTConfig
 from llm_and_compression.utils.seed import set_global_random_seed
 
 # ----------------------------------------------
@@ -14,7 +14,7 @@ from llm_and_compression.utils.seed import set_global_random_seed
 
 # ----------------------------------------------
 
-VOCAB_SIZE = 16
+VOCAB_SIZE = 32
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"using device: {device}")
@@ -23,7 +23,7 @@ set_global_random_seed(42)
 
 
 total_batch_size = 524288  # 2**19, ~0.5M tokens
-B = 16  # micro batch size
+B = 256  # micro batch size
 T = 1024  # sequence length
 assert total_batch_size % (B * T) == 0, "make sure total_batch_size is divisible by B*T"
 grad_accum_steps = total_batch_size // (B * T)
@@ -34,11 +34,11 @@ print(f"=> calculated gradient accumulation steps: {grad_accum_steps}")
 # -----------------------------------------------------------------------------
 
 tokenizer_config_path = Path(
-    f"./tokenizers/sentencepiece/dna_sp_tokenizer_{VOCAB_SIZE}.json"
+    f"../../tokenizers/trained_tokenizers/sentencepiece/dna_sp_tokenizer_{VOCAB_SIZE}.json"
 )
 
 
-model_run_name = f"DNAGPT2_{VOCAB_SIZE}_small"
+model_run_name = f"DNAGPT2_{VOCAB_SIZE}"
 
 train_loader = DataLoader(B=B, T=T, split="train")
 
@@ -69,7 +69,7 @@ max_lr = 8e-4
 min_lr = max_lr * 0.1
 warmup_steps = 1000
 
-max_steps = 38851  # 5905591525 tokens / 2**19 is one epoch
+max_steps = 28800  # 15 099 781 221 tokens (32 dict) / 2**19 is one epoch
 num_epochs = 1
 best_val_loss = 1e9
 

@@ -11,8 +11,8 @@ api = HfApi()
 """
 Example usage:
 
-uv run train_dna_sentencepiece.py --path_to_save tokenizers/dna_sp_tokenizer_1024.json \
-    --vocab_size 1024 --train_files "['DNA_data/dnabert_data/parts/train_00.txt', 'DNA_data/dnabert_data/parts/train_01.txt']"
+uv run train_dna_sentencepiece.py --path_to_save_prefix tokenizers/dna_sp_tokenizer_1024 \
+    --vocab_size 1024 --train_files "['../../../data/dnabert_data/parts/train_00.txt', '../../../data/dnabert_data/parts/train_01.txt']"
 """
 
 

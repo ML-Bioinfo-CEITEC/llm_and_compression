@@ -1,0 +1,2 @@
+name,started,finished,model,len_raw,n_tokens,seq_complexity,seq_entropy,bpb,compression_percentage
+gzip,2025-11-05T20:02:48.007054,2025-11-05T20:58:30.398212,gzip,3117292070,0,1.0,1.9751885874616377,2.0226638769847445,-1.133193849237224

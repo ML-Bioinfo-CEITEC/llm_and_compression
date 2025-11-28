@@ -4,9 +4,11 @@ from typing import Deque, List
 
 from tqdm import tqdm
 
-from llm_and_compression.arithmetic_encoder.ProbabilityModelAbstract import (
+from llm_and_compression.probability_models.ProbabilityModelAbstract import (
     ProbabilityModel,
 )
+
+## attribution:  adapted from https://github.com/nayuki/Reference-arithmetic-coding
 
 
 class Coder:
@@ -127,7 +129,7 @@ class Coder:
     def finish_encoding(self):
         self.encoded_result.append(1)
 
-    def encode_chunk(self, input_ids_chunk, cdfs_chunk) -> List[int]:
+    def encode_chunk(self, input_ids_chunk, cdfs_chunk) -> None:
         def get_low(cdfs, symbol: int, position: int) -> int:
             if symbol == 0:
                 return 0
@@ -204,13 +206,13 @@ class Coder:
             self._reset_models_and_state()
         return result
 
-    def _decode_symbol(self, decoded_symbol_index: int) -> int:
+    def _decode_symbol(self, decoded_symbol_index: int) -> str | int:
         total_freq = self.decoder_prob_model.get_total(decoded_symbol_index)
         current_range = self.high - self.low + 1
         target = (((self.code - self.low) + 1) * total_freq - 1) // current_range
 
         #  Find the symbol with the largest low smaller than target
-        next_symbol = self.decoder_prob_model.find_correct_interval_binsearch(
+        next_symbol = self.decoder_prob_model.find_correct_interval(
             target, decoded_symbol_index
         )
 
@@ -224,7 +226,7 @@ class Coder:
 
 
 if __name__ == "__main__":
-    from llm_and_compression.arithmetic_encoder.SymbolFrequencyTable import (
+    from llm_and_compression.probability_models.SymbolFrequencyTable import (
         SymbolFrequencyTable,
     )
 

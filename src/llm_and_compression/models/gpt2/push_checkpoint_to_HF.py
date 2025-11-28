@@ -5,9 +5,8 @@ import fire
 import safetensors
 import torch
 from huggingface_hub import HfApi
+from .model import GPT, GPTConfig
 from safetensors.torch import save_file
-
-from gpt2.model import GPT, GPTConfig
 
 """
 uv run push_checkpoint_to_HF.py --checkpoint_path checkpoints/DNAGPT2_512_small/DNAGPT2_512_small_0_15595.pt --tokenizer_path tokenizers/sentencepiece/dna_sp_tokenizer_512.json --hf_repo vojtam/DNAGPT2_512
