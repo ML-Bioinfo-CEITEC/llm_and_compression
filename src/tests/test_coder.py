@@ -1,7 +1,7 @@
 import unittest
 
 from llm_and_compression.arithmetic_encoder.coder import Coder
-from llm_and_compression.arithmetic_encoder.SymbolFrequencyTable import (
+from llm_and_compression.probability_models.SymbolFrequencyTable import (
     SymbolFrequencyTable,
 )
 
