@@ -13,7 +13,7 @@ from .compress_cdgpt import compress_cdgpt
 
 """
 USAGE:
-uv run compress_fasta.py ../../data/human_chr20.fasta ../../results/human.csv --run_name chr20 --method LLM --hf_model_repo vojtam/DNAGPT2_128
+uv run compress_fasta.py ../../data/human_chr20.fasta ../../results/human.csv --run_name chr20 --method GPT --hf_model_repo vojtam/DNAGPT2_128
 
 """
 

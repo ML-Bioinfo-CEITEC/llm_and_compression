@@ -14,13 +14,17 @@ from llm_and_compression.utils.metrics import (
     bits_per_base,
     compression_percentage,
 )
-
+from typing import Optional
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_float32_matmul_precision("high")
 
 
-def compress_megaDNA(dna_seq: str, output_table_path: str | None, run_name: str | None):
+def compress_megaDNA(
+    dna_seq: str,
+    output_table_path: Optional[str] = None,
+    run_name: Optional[str] = None,
+):
     vocab = {"**": 0, "A": 1, "T": 2, "C": 3, "G": 4, "#": 5}
 
     tokenizer = FixedVocabTokenizer(vocab, 1024)
@@ -37,7 +41,7 @@ def compress_megaDNA(dna_seq: str, output_table_path: str | None, run_name: str 
     coder = Coder(llm_prob_model, state_bits=64, reset_model_after_finish=True)
     started = dt.datetime.now()
     compressed_bits = llm_prob_model.encode_chunked(
-        dna_seq, coder, scale_factor=2**15, max_context_len=2**13, stride=2**12
+        dna_seq, coder, scale_factor=2**15, max_context_len=96000, stride=48000
     )
     finished = dt.datetime.now()
     comp_percentage = compression_percentage(len(compressed_bits), dna_seq)

@@ -330,62 +330,7 @@ violin_plot = (
 
 violin_plot
 
-## REPEATMASKER
-
-# repeats_pr = pr.PyRanges(repeats_df.to_pandas())
-
-
-# repeats_over = inf_pr.intersect(repeats_pr)
-# repeats_stats = get_overlap_stats(repeats_over)
-
-
-############# snoRNA ##########
-
-snoRNA_gtf_path = Path("data/hg38_Ensembl_V109_Scottlab_2023_snoRNAs.gtf")
-
-snoRNA_gtf_df = pl.read_csv(
-    snoRNA_gtf_path,
-    separator="\t",
-    has_header=False,
-    comment_prefix="#",  # skip header lines
+violin_plot.save(
+    plots_path / "hg38_inf_content_non-coding-RNAs.png",
+    dpi=300,
 )
-
-gtf_df = gtf_df.with_columns(
-    pl.col("seqname").alias("Chromosome"),
-    (pl.col("start") - 1).alias("Start"),  # 1-based -> 0-based
-    pl.col("end").alias("End"),
-    pl.col("feature").alias("Feature"),
-    pl.col("strand").alias("Strand"),
-)
-
-
-# (Optional) pull IDs/names
-gtf_df = gtf_df.with_columns(
-    pl.col("attributes").str.extract(r'gene_id "([^"]+)"').alias("gene_id"),
-    pl.col("attributes").str.extract(r'transcript_id "([^"]+)"').alias("transcript_id"),
-    pl.col("attributes").str.extract(r'gene_name "([^"]+)"').alias("gene_name"),
-)
-
-gtf_pr = pr.PyRanges(
-    gtf_df.select(
-        [
-            "Chromosome",
-            "Start",
-            "End",
-            "Strand",
-            "Feature",
-            "gene_id",
-            "transcript_id",
-            "gene_name",
-        ]
-    ).to_pandas()
-)
-
-
-snoRNA_gtf_pr = pr.read_gtf(snoRNA_gtf_path)
-sno_df = pl.from_pandas(snoRNA_gtf_pr.df)
-sno_df["gene_biotype"].unique().to_list()
-
-sno_df_filtered = sno_df.filter(pl.col("gene_biotype") == "snoRNA")
-sno_pr = pr.PyRanges(sno_df_filtered.to_pandas())
-exon_union = sno_pr[sno_pr.Feature == "exon"].merge()

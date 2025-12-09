@@ -44,7 +44,6 @@ def make_labeled_histogram(tokens: list, vocab_size: int):
     )
     print(plot_df)
 
-    # --- Plotting ---
     plot = (
         ggplot(plot_df, aes(x="len", y="count"))
         + geom_col(fill="#900219", color="black", alpha=0.9, width=0.8)
@@ -59,7 +58,7 @@ def make_labeled_histogram(tokens: list, vocab_size: int):
         )
         + scale_x_continuous(breaks=range(0, 4 + 1, 1))
         + labs(
-            title="Vocabulary composition",
+            title="Vocabulary Composition",
             x="Token Length",
             y="Number of Tokens",
             caption=f"Vocabulary size: {vocab_size}",
@@ -67,7 +66,7 @@ def make_labeled_histogram(tokens: list, vocab_size: int):
         + theme_bw()
         + theme(
             text=element_text(size=12),
-            panel_grid_major_x=element_blank(),  # Remove vertical grid lines for cleaner look
+            panel_grid_major_x=element_blank(),
             panel_grid_minor_x=element_blank(),
         )
     )
@@ -108,4 +107,5 @@ vocab_tokens = [
 
 
 p = make_labeled_histogram(vocab_tokens, 32)
+p.save("results/figures_plots/DNAGPT2_32_tokenizer_vocab_composition.png", dpi=300)
 p.show()
