@@ -174,7 +174,7 @@ class GPTProbabilityModel(LLMProbabilityModel):
 
                     if num_new_logits > 0:
                         probs = torch.softmax(logits_to_add, dim=-1)
-                        probs_array = probs.cpu().numpy()[0]
+                        probs_array = probs.cpu().to(torch.float32).numpy()[0]
                         cdfs = probs_array.cumsum(axis=1)
                         scaled_cdfs = np.apply_along_axis(
                             self._scale_fix_cdf, 1, cdfs, scale_factor=scale_factor

@@ -182,6 +182,7 @@ class Coder:
 
     def decode(self, encoded: List[int], encoded_len: int, static: bool = True):
         self._reset_coder_state()
+        self.decoder_prob_model = copy.deepcopy(self.prob_model)
         self.decoder_prob_model.reset_state()
 
         self.low: int = 0
