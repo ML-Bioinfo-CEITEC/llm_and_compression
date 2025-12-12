@@ -11,3 +11,19 @@
 
 - `src/llm_and_compression/arithmetic_encoder/GPTProbabilityModel.py` - LLM interface responsible for token-by-token language modelling designed to be plugged into Arithmetic encoder.
 - `src/llm_and_compression/arithmetic_encoder/coder.py` - implementation of the encoding algorithm.
+
+## How to get started
+
+1. Clone the repository.
+2. Install uv package:
+```bash
+pip install uv
+```
+3. Install the package in editable mode:
+```bash
+uv pip install -e .
+```
+
+## Example compression notebook
+
+An example notebook demonstrating how to use the implemented framework for compressing genomic sequences using LLMs can be found at: `src/notebooks/compression_demo.ipynb`.
