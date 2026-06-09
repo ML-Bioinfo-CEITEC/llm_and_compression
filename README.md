@@ -6,6 +6,8 @@ This work was defended as an M.Sc. thesis at the Faculty of Informatics,
 Masaryk University, and published as a workshop paper at the GenBio workshop at
 ICML 2026: [OpenReview PDF](https://openreview.net/pdf?id=mvErbAl3Ej).
 
+Interactive information-content map: <https://genomeinfo.dyn.cloud.e-infra.cz/>.
+
 ## Tasks
 
 1. Test existing genomic language models.
