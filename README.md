@@ -2,6 +2,10 @@
 
 [Progress report](https://vojtam.github.io/LLM_and_compression_report/)
 
+This work was defended as an M.Sc. thesis at the Faculty of Informatics,
+Masaryk University, and published as a workshop paper at the GenBio workshop at
+ICML 2026: [OpenReview PDF](https://openreview.net/pdf?id=mvErbAl3Ej).
+
 ## Tasks
 
 1. Test existing genomic language models.
